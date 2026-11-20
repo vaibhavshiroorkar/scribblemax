@@ -82,7 +82,10 @@ start` on the stacked phone layout only (on desktop it would shrink the chat).
 Linux were missing. The lock was made on Windows, where they are not needed,
 so the local lock check passed. `npm ci --os=linux` on Windows did not
 reproduce it either. Caught by the first CI run on GitHub. Cost: one red run.
-Fix: regenerated the lockfile from scratch (`rm -rf node_modules
-package-lock.json && npm install`), which records every platform's optional
-packages. If it recurs, regenerate the same way; a local Linux check needs
-Node inside WSL, which this machine does not have yet.
+Fix, in two steps: a fresh lockfile added the packages, but then Windows
+`npm ci` rejected it over a nested `@types/node`; a second `npm install`
+repaired that and dropped the packages again. This npm (11.6) cannot write
+one lock that suits both. So `@emnapi/core` and `@emnapi/runtime` are now
+direct, exact-pinned dev dependencies, which every install keeps. When
+updating Vite or rolldown, bump them to the versions their bindings ask for.
+A local Linux check would need Node inside WSL, which this machine lacks.

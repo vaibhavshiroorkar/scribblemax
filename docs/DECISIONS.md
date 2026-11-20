@@ -50,6 +50,11 @@ games a day. Measuring one real game is in PENDING.
 - **`@cloudflare/vite-plugin`** so `npm run dev` runs the real Worker in
   `workerd`, not a Node imitation of it.
 
+- **`@emnapi/core` and `@emnapi/runtime` pinned as dev dependencies**: not
+  used directly. Linux `npm ci` needs them for Vite's native bindings, and
+  npm 11.6 drops them from a lockfile made on Windows. Pinning keeps one
+  lockfile valid on both. See the HANDBOOK mistakes log, 2026-11-20.
+
 ## 2026-11-20: Game logic is a pure module
 
 All rules in `src/shared/game.ts`, taking `now` and `rng` as arguments,
