@@ -38,7 +38,7 @@
             start (host, >= 2 players, >= 10 words)
   lobby ----------------------------------------> choosing
     ^                                              |   ^
-    | playAgain (host)          drawer picks, or   |   | next drawer
+    | playAgain (anyone)        drawer picks, or   |   | next drawer
     |                           15 s timeout       v   | (6 s pause)
   gameOver <----- last turn of ---------------- drawing  |
              <--- last round        time up,    |        |
@@ -46,7 +46,7 @@
                                     drawer left  turnEnd -+
 ```
 
-Also: if fewer than 2 players remain connected during a game, it jumps to
+Also: if fewer than 2 players stay connected for 30 s during a game, it jumps to
 `gameOver`.
 
 A round gives every player who was connected when the round started one turn,
@@ -62,8 +62,8 @@ next round.
 | `chat`                                             | During drawing: correct guess scores and may end the turn; one-typo guess gets a private "close!"; people who know the word talk only to each other. Otherwise plain chat. |
 | `draw`                                             | Only from the current drawer while drawing. Append to the in-memory history, relay to everyone else. Never written to storage.                                             |
 | `settings`, `start`, `choose`, `kick`, `playAgain` | Call the rule; reply with an error if the rule refuses.                                                                                                                    |
-| Socket closes                                      | Mark the player away. They keep their seat and score for 60 s. Host passes on at once.                                                                                     |
-| Alarm                                              | `tick()`: reveal hint letters, end phases on time, drop players gone over 60 s, delete the room after 10 min empty. Then set the next alarm.                               |
+| Socket closes                                      | Mark the player away. Seat, score, host role and turn are kept; grace periods in DECISIONS.                                                                                |
+| Alarm                                              | `tick()`: reveal hint letters, end phases on time, apply the away grace periods, delete the room after 30 min empty. Then set the next alarm.                              |
 
 After every action, `commit()` compares the serialized state with a snapshot
 taken before. If anything changed, it saves, reschedules the alarm, and sends
@@ -101,7 +101,7 @@ Client to server (each validated with zod):
 | `chat`      | `text` (1-120 chars)  | also how you guess                                         |
 | `draw`      | `ops` (1-40)          | drawer only                                                |
 | `kick`      | `playerId`            | host only                                                  |
-| `playAgain` |                       | host only, from game over                                  |
+| `playAgain` |                       | anyone, from game over                                     |
 
 Server to client: `view` (the room as you see it), `chat` (one line), `draw`
 (ops to append), `canvas` (replace the whole canvas), `error` (a rule said no),

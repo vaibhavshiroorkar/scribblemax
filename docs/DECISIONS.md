@@ -111,12 +111,31 @@ every 50 ms. Per-pointer-event messages would multiply billed requests for no
 visible gain. 50 ms (20 per second) looks smooth to watchers (assumed: judged
 by eye in the browser check).
 
-## 2026-11-20: Host passes on at once
+## 2026-11-20: Stepping away costs nothing at first
 
-When the host disconnects, the next connected player becomes host
-immediately, even if the old host is only refreshing. Why: waiting for the
-60 s reconnect window would leave the lobby stuck with nobody able to start.
-The cost is a refreshing host loses the role.
+Phones drop their WebSocket whenever the screen locks or the player switches
+apps, so a closed socket means "away", not "gone". Nothing is taken right
+away; each consequence waits:
+
+| Away player | Consequence                            | After  |
+| ----------- | -------------------------------------- | ------ |
+| Anyone      | seat and score removed                 | 30 min |
+| The host    | host role passes to a connected player | 30 s   |
+| The drawer  | turn ends ("the drawer left")          | 20 s   |
+| All but one | game over                              | 30 s   |
+| Everyone    | room deleted                           | 30 min |
+
+Away players are skipped as drawer and draw again the round after they
+return. The one immediate effect: if everyone still connected has guessed,
+the turn ends, since it has nothing left to wait for.
+
+This replaces the first rule (same day) that passed the host role on at once
+and ended the drawer's turn at once, which punished every locked screen.
+The cost: a lobby can wait up to 30 s for an absent host, and a turn up to
+20 s for an absent drawer.
+
+Anyone, not only the host, can take the room back to the lobby after a
+game, so nobody is stuck waiting on the host to come back.
 
 ## 2026-11-20: Scoring
 

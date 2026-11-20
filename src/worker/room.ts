@@ -224,7 +224,7 @@ export class Room extends DurableObject<Env> {
       .some((other) => other !== ws && getAttachment(other).playerId === playerId);
     if (stillConnected) return;
     const before = JSON.stringify(game);
-    await this.commit(G.disconnect(game, playerId, Date.now(), Math.random), before);
+    await this.commit(G.disconnect(game, playerId, Date.now()), before);
   }
 
   // Plumbing

@@ -9,6 +9,17 @@ Open work is in [PENDING](PENDING.md); reasons are in [DECISIONS](DECISIONS.md).
   (0 to 5 letters revealed), and word mode (normal, or hidden: guessers see
   no blanks or letter count).
 - Rooms saved by an older version load with defaults for new settings.
+- Avatar builder: body color (16), eyes (8), mouth (7) and an extra (8:
+  party hat, crown, glasses, shades, bow, headphones, moustache). Old saved
+  avatars convert automatically.
+- Any color: a rainbow swatch opens the device's color picker; recent custom
+  colors stay in the palette.
+- Clearer paint bucket icon for the fill tool.
+- Players who step away (screen locked, app switched) keep their seat and
+  score for 30 min. The host role passes on only after 30 s away, a drawer's
+  turn waits 20 s, and a short-handed game waits 30 s before ending.
+- Anyone can take the room back to the lobby after a game.
+- Empty rooms are kept 30 min (was 10).
 
 ## 0.2.0 (2026-11-20): Mobile UI
 

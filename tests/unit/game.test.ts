@@ -3,7 +3,10 @@ import {
   CHOOSE_SECONDS,
   EMPTY_ROOM_TTL_MS,
   GameError,
-  RECONNECT_GRACE_MS,
+  DRAWER_GRACE_MS,
+  HOST_GRACE_MS,
+  SEAT_KEEP_MS,
+  SHORT_HANDED_GRACE_MS,
   TURN_END_SECONDS,
   chat,
   chooseWord,
@@ -59,7 +62,7 @@ describe("joining", () => {
   it("gives a reconnecting token its old seat and score", () => {
     const { s, ids } = setup();
     s.players[1]!.score = 120;
-    disconnect(s, ids[1]!, T0, rng0);
+    disconnect(s, ids[1]!, T0);
     const again = join(
       s,
       { token: "token-Ben-xxxxxxxxxx", name: "Ben", avatar },
@@ -79,9 +82,21 @@ describe("joining", () => {
     ).toThrow(GameError);
   });
 
-  it("moves host to the next connected player when the host leaves", () => {
+  it("keeps the host role through a short absence", () => {
     const { s, ids } = setup();
-    disconnect(s, ids[0]!, T0, rng0);
+    disconnect(s, ids[0]!, T0);
+    tick(s, T0 + HOST_GRACE_MS - 1, rng0);
+    expect(s.hostId).toBe(ids[0]);
+    join(s, { token: "token-Ana-xxxxxxxxxx", name: "Ana", avatar }, T0 + 5_000, () => "x");
+    tick(s, T0 + HOST_GRACE_MS, rng0);
+    expect(s.hostId).toBe(ids[0]);
+  });
+
+  it("passes the host role on when the host stays away", () => {
+    const { s, ids } = setup();
+    disconnect(s, ids[0]!, T0);
+    expect(nextDeadline(s)).toBe(T0 + HOST_GRACE_MS);
+    tick(s, T0 + HOST_GRACE_MS, rng0);
     expect(s.hostId).toBe(ids[1]);
   });
 });
@@ -187,10 +202,26 @@ describe("a turn", () => {
     expect(s.drawerId).toBe(ids[1]);
   });
 
-  it("ends the turn when the drawer leaves", () => {
-    disconnect(s, ids[0]!, T0, rng0);
+  it("lets a drawer who steps away come back and keep drawing", () => {
+    disconnect(s, ids[0]!, T0);
+    expect(s.phase).toBe("drawing");
+    join(s, { token: "token-Ana-xxxxxxxxxx", name: "Ana", avatar }, T0 + 10_000, () => "x");
+    tick(s, T0 + DRAWER_GRACE_MS, rng0);
+    expect(s.phase).toBe("drawing");
+  });
+
+  it("ends the turn when the drawer stays away", () => {
+    disconnect(s, ids[0]!, T0);
+    tick(s, T0 + DRAWER_GRACE_MS, rng0);
     expect(s.phase).toBe("turnEnd");
     expect(s.turnEndReason).toBe("drawerLeft");
+  });
+
+  it("skips an away player's turn, and they draw again once back", () => {
+    disconnect(s, ids[1]!, T0);
+    tick(s, s.phaseEndsAt!, rng0); // Ana's turn ends on time
+    tick(s, s.phaseEndsAt!, rng0); // results screen ends
+    expect(s.drawerId).toBe(ids[2]); // Ben, away, is skipped
   });
 
   it("reveals letters over time but never the whole word", () => {
@@ -209,17 +240,27 @@ describe("timeouts", () => {
     expect(s.word).not.toBeNull();
   });
 
-  it("removes a disconnected player after the grace period", () => {
+  it("keeps an away player's seat and score for a long time", () => {
     const { s, ids } = setup();
-    disconnect(s, ids[2]!, T0, rng0);
-    expect(nextDeadline(s)).toBe(T0 + RECONNECT_GRACE_MS);
-    tick(s, T0 + RECONNECT_GRACE_MS, rng0);
+    s.players[2]!.score = 500;
+    disconnect(s, ids[2]!, T0);
+    tick(s, T0 + SEAT_KEEP_MS - 1, rng0);
+    expect(s.players.find((p) => p.id === ids[2])?.score).toBe(500);
+    tick(s, T0 + SEAT_KEEP_MS, rng0);
     expect(s.players.map((p) => p.id)).not.toContain(ids[2]);
+  });
+
+  it("says when a player steps away and when they are back", () => {
+    const { s, ids } = setup();
+    const away = disconnect(s, ids[1]!, T0);
+    expect(away.chat[0]!.line.text).toBe("Ben stepped away.");
+    const back = join(s, { token: "token-Ben-xxxxxxxxxx", name: "Ben", avatar }, T0, () => "x");
+    expect(back.fx.chat[0]!.line.text).toBe("Ben is back.");
   });
 
   it("flags an empty room for deletion after the TTL", () => {
     const { s, ids } = setup(["A", "B"]);
-    for (const id of ids) disconnect(s, id, T0, rng0);
+    for (const id of ids) disconnect(s, id, T0);
     expect(tick(s, T0 + EMPTY_ROOM_TTL_MS - 1, rng0).expired).toBe(false);
     expect(tick(s, T0 + EMPTY_ROOM_TTL_MS, rng0).expired).toBe(true);
   });
@@ -241,11 +282,22 @@ describe("full game", () => {
     expect(s.players.every((p) => p.score === 0)).toBe(true);
   });
 
-  it("ends the game when fewer than two players remain", () => {
+  it("ends the game only when too few players stay connected for a while", () => {
     const { s, ids } = setup(["A", "B"]);
     startGame(s, ids[0]!, T0, rng0);
-    disconnect(s, ids[1]!, T0, rng0);
+    disconnect(s, ids[1]!, T0);
+    tick(s, T0 + SHORT_HANDED_GRACE_MS - 1, rng0);
+    expect(s.phase).not.toBe("gameOver");
+    tick(s, T0 + SHORT_HANDED_GRACE_MS, rng0);
     expect(s.phase).toBe("gameOver");
+  });
+
+  it("lets any player take the room back to the lobby after a game", () => {
+    const { s, ids } = setup();
+    startGame(s, ids[0]!, T0, rng0);
+    while (s.phase !== "gameOver") tick(s, s.phaseEndsAt!, rng0);
+    playAgain(s, ids[2]!);
+    expect(s.phase).toBe("lobby");
   });
 
   it("lets the host kick a player", () => {

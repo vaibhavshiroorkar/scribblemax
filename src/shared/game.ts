@@ -15,9 +15,18 @@ import { buildWordPool, MIN_WORDS_TO_START, parseCustomWords, type PackId } from
 
 export const CHOOSE_SECONDS = 15;
 export const TURN_END_SECONDS = 6;
-export const RECONNECT_GRACE_MS = 60_000;
+// Phones drop their connection whenever the screen locks or another app
+// takes over. Being away is normal, so every consequence waits a while:
+/** An away player keeps their seat and score this long. */
+export const SEAT_KEEP_MS = 30 * 60_000;
+/** An away host keeps the host role this long before it passes on. */
+export const HOST_GRACE_MS = 30_000;
+/** An away drawer's turn waits this long before it ends. */
+export const DRAWER_GRACE_MS = 20_000;
+/** A game with fewer than MIN_PLAYERS connected ends after this long. */
+export const SHORT_HANDED_GRACE_MS = 30_000;
 /** A room with nobody connected is deleted after this long. */
-export const EMPTY_ROOM_TTL_MS = 10 * 60_000;
+export const EMPTY_ROOM_TTL_MS = 30 * 60_000;
 export const MIN_PLAYERS = 2;
 
 export type Rng = () => number;
@@ -147,6 +156,7 @@ export function join(
   const fx = noEffects();
   const existing = s.players.find((p) => p.token === input.token);
   if (existing) {
+    if (!existing.connected) system(fx, `${input.name} is back.`);
     existing.connected = true;
     existing.disconnectedAt = null;
     existing.name = input.name;
@@ -172,15 +182,23 @@ export function join(
   return { playerId: player.id, fx };
 }
 
-/** The player's socket closed. They keep their seat for RECONNECT_GRACE_MS. */
-export function disconnect(s: GameState, playerId: string, now: number, rng: Rng): Effects {
+/**
+ * The player's socket closed: they are away, not gone. Nothing is taken from
+ * them right away; `tick` applies the grace periods above.
+ */
+export function disconnect(s: GameState, playerId: string, now: number): Effects {
   const fx = noEffects();
   const p = findPlayer(s, playerId);
   if (!p || !p.connected) return fx;
   p.connected = false;
   p.disconnectedAt = now;
-  system(fx, `${p.name} left.`);
-  afterPlayerGone(s, p.id, now, rng, fx);
+  system(fx, `${p.name} stepped away.`);
+  if (connectedPlayers(s).length === 0) s.emptySince = now;
+  // The one immediate effect: if everyone still here has guessed, the turn
+  // has nothing left to wait for.
+  if (s.phase === "drawing" && s.drawerId !== playerId && everyoneGuessed(s)) {
+    endTurn(s, now, "allGuessed", fx);
+  }
   return fx;
 }
 
@@ -202,28 +220,23 @@ function removePlayer(s: GameState, playerId: string, now: number, rng: Rng, fx:
   if (wasConnected) afterPlayerGone(s, playerId, now, rng, fx);
 }
 
-/** Shared follow-up when a player stops being an active participant. */
+/** Follow-up when a player is removed for good (kicked, or away too long). */
 function afterPlayerGone(s: GameState, playerId: string, now: number, rng: Rng, fx: Effects) {
-  // Hand the host role on at once, so a host's flaky connection never
-  // leaves the lobby stuck.
-  if (s.hostId === playerId) {
-    const next = connectedPlayers(s)[0];
-    s.hostId = next?.id ?? null;
-    if (next) system(fx, `${next.name} is now the host.`);
-  }
+  if (s.hostId === playerId) passHost(s, fx);
   if (connectedPlayers(s).length === 0) s.emptySince = now;
-
   if (!inGame(s)) return;
-  if (connectedPlayers(s).length < MIN_PLAYERS) {
-    system(fx, "Not enough players left. Game over.");
-    endGame(s);
-    return;
-  }
   if ((s.phase === "choosing" || s.phase === "drawing") && s.drawerId === playerId) {
     endTurn(s, now, "drawerLeft", fx);
   } else if (s.phase === "drawing" && everyoneGuessed(s)) {
     endTurn(s, now, "allGuessed", fx);
   }
+}
+
+function passHost(s: GameState, fx: Effects): void {
+  const next = connectedPlayers(s).find((p) => p.id !== s.hostId);
+  if (!next) return;
+  s.hostId = next.id;
+  system(fx, `${next.name} is now the host.`);
 }
 
 // Lobby
@@ -273,8 +286,9 @@ export function startGame(s: GameState, byId: string, now: number, rng: Rng): Ef
   return fx;
 }
 
+/** Back to the lobby after a game. Anyone may do it, so nobody waits on the host. */
 export function playAgain(s: GameState, byId: string): void {
-  requireHost(s, byId);
+  if (!findPlayer(s, byId)) throw new GameError("You are not in this room.");
   if (s.phase !== "gameOver") throw new GameError("The game is still running.");
   s.phase = "lobby";
   s.round = 0;
@@ -532,9 +546,25 @@ export function tick(s: GameState, now: number, rng: Rng): { fx: Effects; expire
   const fx = noEffects();
 
   for (const p of [...s.players]) {
-    if (!p.connected && p.disconnectedAt !== null && now - p.disconnectedAt >= RECONNECT_GRACE_MS) {
-      removePlayer(s, p.id, now, rng, fx);
-    }
+    if (awayFor(p, now) >= SEAT_KEEP_MS) removePlayer(s, p.id, now, rng, fx);
+  }
+
+  const host = s.hostId ? findPlayer(s, s.hostId) : undefined;
+  if (host && awayFor(host, now) >= HOST_GRACE_MS) passHost(s, fx);
+
+  const shortSince = shortHandedSince(s);
+  if (shortSince !== null && now - shortSince >= SHORT_HANDED_GRACE_MS) {
+    system(fx, "Not enough players. Game over.");
+    endGame(s);
+  }
+
+  const drawer = s.drawerId ? findPlayer(s, s.drawerId) : undefined;
+  if (
+    (s.phase === "choosing" || s.phase === "drawing") &&
+    drawer &&
+    awayFor(drawer, now) >= DRAWER_GRACE_MS
+  ) {
+    endTurn(s, now, "drawerLeft", fx);
   }
 
   while (s.phase === "drawing" && s.hintTimes.length > 0 && s.hintTimes[0]! <= now) {
@@ -564,8 +594,20 @@ export function nextDeadline(s: GameState): number | null {
   if (s.phaseEndsAt !== null) times.push(s.phaseEndsAt);
   if (s.phase === "drawing" && s.hintTimes[0] !== undefined) times.push(s.hintTimes[0]);
   for (const p of s.players) {
-    if (p.disconnectedAt !== null) times.push(p.disconnectedAt + RECONNECT_GRACE_MS);
+    if (p.disconnectedAt !== null) times.push(p.disconnectedAt + SEAT_KEEP_MS);
   }
+  // Only deadlines that can still change something, or the alarm would
+  // fire again and again for a condition it cannot act on.
+  const host = s.hostId ? findPlayer(s, s.hostId) : undefined;
+  if (host?.disconnectedAt != null && connectedPlayers(s).length > 0) {
+    times.push(host.disconnectedAt + HOST_GRACE_MS);
+  }
+  const drawer = s.drawerId ? findPlayer(s, s.drawerId) : undefined;
+  if ((s.phase === "choosing" || s.phase === "drawing") && drawer?.disconnectedAt != null) {
+    times.push(drawer.disconnectedAt + DRAWER_GRACE_MS);
+  }
+  const shortSince = shortHandedSince(s);
+  if (shortSince !== null) times.push(shortSince + SHORT_HANDED_GRACE_MS);
   if (s.emptySince !== null) times.push(s.emptySince + EMPTY_ROOM_TTL_MS);
   return times.length > 0 ? Math.min(...times) : null;
 }
@@ -644,6 +686,21 @@ export function findPlayer(s: GameState, id: string): Player | undefined {
 
 export function connectedPlayers(s: GameState): Player[] {
   return s.players.filter((p) => p.connected);
+}
+
+/** How long `p` has been away; 0 while connected. */
+function awayFor(p: Player, now: number): number {
+  return !p.connected && p.disconnectedAt !== null ? now - p.disconnectedAt : 0;
+}
+
+/**
+ * During a game with fewer than MIN_PLAYERS connected: when that started,
+ * taken as the latest departure. Null otherwise.
+ */
+function shortHandedSince(s: GameState): number | null {
+  if (!inGame(s) || connectedPlayers(s).length >= MIN_PLAYERS) return null;
+  const times = s.players.flatMap((p) => (p.disconnectedAt !== null ? [p.disconnectedAt] : []));
+  return times.length > 0 ? Math.max(...times) : null;
 }
 
 function inGame(s: GameState): boolean {

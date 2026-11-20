@@ -78,7 +78,6 @@ function TurnEnd({ view }: { view: RoomView }) {
 function GameOver({ view, send }: Props) {
   const ranked = [...view.players].sort((a, b) => b.score - a.score);
   const podium = ranked.slice(0, 3);
-  const isHost = view.you === view.hostId;
   return (
     <div class="overlay">
       <div class="overlay-card">
@@ -102,13 +101,10 @@ function GameOver({ view, send }: Props) {
             ))}
           </ol>
         )}
-        {isHost ? (
-          <button class="btn primary big" onClick={() => send({ t: "playAgain" })}>
-            Play again
-          </button>
-        ) : (
-          <p class="waiting">The host can start a new game.</p>
-        )}
+        {/* Anyone can take the room back to the lobby, so nobody waits on the host. */}
+        <button class="btn primary big" onClick={() => send({ t: "playAgain" })}>
+          Back to lobby
+        </button>
       </div>
     </div>
   );

@@ -18,7 +18,7 @@ Labels: **verified** (checked, with how), **assumed** (believed, not checked),
 - **Seats**: one player must not be able to take over another's seat.
 
 There are no accounts, passwords, emails or payments. The only personal data
-is a nickname and chat, which vanish with the room (10 minutes after the last
+is a nickname and chat, which vanish with the room (30 minutes after the last
 player leaves).
 
 ## Threats and guards
