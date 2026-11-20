@@ -5,7 +5,12 @@ Open work is in [PENDING](PENDING.md); reasons are in [DECISIONS](DECISIONS.md).
 
 ## Unreleased
 
-- Renamed from the placeholder "Doodle Dash" to Skribblemax.
+- Named Scribblemax (was the placeholder "Doodle Dash").
+- Deployed to https://scribblemax.vaibhavjtgz.workers.dev; the 20-check smoke
+  test passes against the live site.
+- Code on GitHub: vaibhavshiroorkar/scribblemax (private), CI on every push.
+- Smoke test explains a non-JSON answer (fresh deploy still propagating)
+  instead of failing with a JSON parse error.
 
 ## 0.1.0 (2026-11-20): Base game
 

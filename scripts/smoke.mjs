@@ -90,6 +90,15 @@ class Bot {
 
 async function api(path, init) {
   const res = await fetch(`${BASE}${path}`, init);
+  const type = res.headers.get("content-type") ?? "";
+  if (!type.includes("application/json")) {
+    // Seen right after a first deploy: a new workers.dev URL answers with a
+    // Cloudflare HTML page for about a minute while it propagates.
+    throw new Error(
+      `${path} answered ${res.status} with ${type || "no content type"}, not JSON. ` +
+        "If this is a fresh deploy, wait a minute and retry.",
+    );
+  }
   return { status: res.status, body: await res.json() };
 }
 

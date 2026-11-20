@@ -2,7 +2,7 @@
 // and the game API. Each room is one Durable Object instance of class `Room`.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "skribblemax",
+  "name": "scribblemax",
   "main": "src/worker/index.ts",
   "compatibility_date": "2026-10-01",
   "assets": {

@@ -179,7 +179,7 @@ function InviteCard({ code }: { code: string }) {
       window.prompt("Copy this invite link:", url);
     }
   };
-  const share = () => navigator.share?.({ title: "Skribblemax", text: "Join my game!", url });
+  const share = () => navigator.share?.({ title: "Scribblemax", text: "Join my game!", url });
   return (
     <section class="card invite" aria-label="Invite friends">
       <h2>Invite friends</h2>

@@ -1,11 +1,8 @@
-# Skribblemax
+# Scribblemax
 
 A draw-and-guess party game for friends. One player draws a word, everyone
 else races to guess it in the chat. Create a room, send the link, play from
 any phone or laptop. Hosted free on Cloudflare Workers.
-
-"Skribblemax" is the name for now. Where the name lives, in case it changes:
-[docs/DECISIONS.md](docs/DECISIONS.md#2026-11-20-name-skribblemax-for-now).
 
 ## Run it
 
@@ -43,8 +40,10 @@ npx wrangler login     # once, opens a browser
 npm run deploy
 ```
 
-Wrangler prints the public URL, `https://skribblemax.<your-subdomain>.workers.dev`.
-Check the live site with `npm run smoke -- https://skribblemax.<your-subdomain>.workers.dev`.
+Live at **https://scribblemax.vaibhavjtgz.workers.dev**. Check it with
+`npm run smoke -- https://scribblemax.vaibhavjtgz.workers.dev`. A brand-new
+workers.dev URL can answer with an HTML error page for about a minute after
+the first deploy.
 Cost: $0 on the Workers Free plan. Limits and what happens when they run out:
 [docs/DECISIONS.md](docs/DECISIONS.md#2026-11-20-host-on-cloudflare-workers--durable-objects).
 

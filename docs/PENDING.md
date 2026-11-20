@@ -5,14 +5,10 @@ Unreleased section of [CHANGELOG](CHANGELOG.md) in the same commit.
 
 ## Needs the owner
 
-- [ ] **Final name before going public.** "Skribblemax" is the name for now;
-      see DECISIONS for where it lives and why to revisit it before promoting
-      the game beyond friends.
-- [ ] **First deploy.** Run `npx wrangler login` (interactive, opens a
-      browser), then `npm run deploy`. Then `npm run smoke -- <url>` against the
-      live site.
-- [ ] **GitHub repo.** Decide public or private, create it, push, and confirm
-      the CI run passes there.
+- [ ] **Delete the stray `skribblemax` Worker?** It was deployed by mistake
+      under the earlier name, just before the rename to Scribblemax, and is
+      live at `skribblemax.<subdomain>.workers.dev`. Remove with
+      `npx wrangler delete --name skribblemax` (cannot be undone).
 - [ ] **Play test with friends.** Note anything confusing, slow or unfair.
 
 ## Next milestone: hardening (0.2.0)
