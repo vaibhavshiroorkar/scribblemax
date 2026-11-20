@@ -23,6 +23,7 @@ import {
   startGame,
   tick,
   updateSettings,
+  upgradeState,
   viewFor,
   type GameState,
 } from "../../src/shared/game";
@@ -295,5 +296,77 @@ describe("scoring and hints", () => {
     expect(hintSchedule("ox", 0, 80)).toHaveLength(0);
     expect(hintSchedule("cat", 0, 80)).toHaveLength(1);
     expect(hintSchedule("ice cream", 0, 80)).toEqual([20_000, 40_000, 60_000]);
+  });
+});
+
+describe("lobby options", () => {
+  it("offers as many word choices as the host sets, from 1 to 5", () => {
+    for (const n of [1, 5]) {
+      const { s, ids } = setup();
+      updateSettings(s, ids[0]!, { wordChoices: n });
+      startGame(s, ids[0]!, T0, Math.random);
+      expect(s.wordChoices).toHaveLength(n);
+      expect(new Set(s.wordChoices).size).toBe(n);
+    }
+  });
+
+  it("accepts the fifth choice when there are five", () => {
+    const { s, ids } = setup();
+    updateSettings(s, ids[0]!, { wordChoices: 5 });
+    startGame(s, ids[0]!, T0, rng0);
+    chooseWord(s, ids[0]!, 4, T0);
+    expect(s.word).toBe(s.usedWords[0]);
+  });
+
+  it("reveals at most the number of hints the host sets", () => {
+    const { s, ids } = setup();
+    updateSettings(s, ids[0]!, { hints: 1, customOnly: true, customWordsText: words("ice cream") });
+    startDrawing(s, ids[0]!);
+    expect(s.hintTimes).toHaveLength(1);
+  });
+
+  it("reveals nothing with hints set to 0", () => {
+    const { s, ids } = setup();
+    updateSettings(s, ids[0]!, { hints: 0 });
+    startDrawing(s, ids[0]!);
+    expect(s.hintTimes).toEqual([]);
+  });
+
+  it("hidden mode shows guessers no blanks or letter count, and no hints", () => {
+    const { s, ids } = setup();
+    updateSettings(s, ids[0]!, { wordMode: "hidden" });
+    const word = startDrawing(s, ids[0]!);
+    expect(s.hintTimes).toEqual([]);
+    expect(viewFor(s, ids[1]!, T0).hint).toBeNull();
+    expect(viewFor(s, ids[0]!, T0).word).toBe(word);
+    chat(s, ids[1]!, word, T0);
+    expect(viewFor(s, ids[1]!, T0).word).toBe(word);
+  });
+
+  it("shows every player the options", () => {
+    const { s, ids } = setup();
+    updateSettings(s, ids[0]!, { wordChoices: 4, hints: 2, wordMode: "hidden" });
+    const st = viewFor(s, ids[1]!, T0).settings;
+    expect([st.wordChoices, st.hints, st.wordMode]).toEqual([4, 2, "hidden"]);
+  });
+});
+
+/** Ten custom words, the first being `w`, so a game can start and rng0 picks `w`. */
+function words(w: string): string {
+  return [w, ...Array.from({ length: 9 }, (_, i) => `${w} ${"abcdefghi"[i]}`)].join(",");
+}
+
+describe("stored state from an older version", () => {
+  it("fills in settings added later, so old rooms still start", () => {
+    const { s, ids } = setup();
+    const old = JSON.parse(JSON.stringify(s)) as GameState;
+    const legacy = old.settings as Partial<GameState["settings"]>;
+    delete legacy.wordChoices;
+    delete legacy.hints;
+    delete legacy.wordMode;
+    const upgraded = upgradeState(old);
+    startGame(upgraded, ids[0]!, T0, rng0);
+    expect(upgraded.wordChoices).toHaveLength(3);
+    expect(upgraded.settings.wordMode).toBe("normal");
   });
 });

@@ -51,7 +51,8 @@ Cost: $0 on the Workers Free plan. Limits and what happens when they run out:
 
 1. Pick a name and avatar, then **Create a room**.
 2. Send the invite link (or the 6-character room code) to friends.
-3. The host picks rounds, draw time and word packs, then presses **Start**.
+3. The host picks rounds, draw time, word count (how many words the drawer
+   chooses from), hints, word mode and word packs, then presses **Start**.
 4. On your turn, pick one of three words and draw it. Everyone else types
    guesses in the chat. Faster guesses score more; the drawer scores when
    people get it.

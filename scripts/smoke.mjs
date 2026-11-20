@@ -121,7 +121,16 @@ async function main() {
   ben.send({ t: "settings", patch: { rounds: 5 } });
   await ben.waitFor((m) => m.t === "error" && /host/.test(m.message), "non-host error");
   check(true, "non-host cannot change settings");
-  ana.send({ t: "settings", patch: { rounds: 1, drawTime: 20, packs: ["general", "nsfw"] } });
+  ana.send({
+    t: "settings",
+    patch: {
+      rounds: 1,
+      drawTime: 20,
+      packs: ["general", "nsfw"],
+      wordChoices: 5,
+      wordMode: "hidden",
+    },
+  });
   await ana.waitView((v) => v.settings.packs.includes("nsfw"), "nsfw on");
   check((await api(`/api/rooms/${code}`)).body.adult === true, "room info flags 18+");
   ana.send({ t: "settings", patch: { packs: ["general"] } });
@@ -134,17 +143,23 @@ async function main() {
   // Start: Ana draws first. Only she sees the choices.
   ana.send({ t: "start" });
   const choosing = await ana.waitView((v) => v.phase === "choosing", "choosing");
-  check(choosing.drawerId === ana.id && choosing.wordChoices?.length === 3, "drawer gets 3 words");
+  check(
+    choosing.drawerId === ana.id && choosing.wordChoices?.length === 5,
+    "drawer gets 5 words (word count 5)",
+  );
   const benChoosing = await ben.waitView((v) => v.phase === "choosing", "ben choosing");
   check(benChoosing.wordChoices === null, "guesser does not see word choices");
 
   const benMark = ben.mark();
-  ana.send({ t: "choose", index: 0 });
+  ana.send({ t: "choose", index: 4 });
   const drawing = await ana.waitView((v) => v.phase === "drawing", "drawing");
   const word = drawing.word;
   check(typeof word === "string" && word.length > 0, `drawer sees the word ("${word}")`);
   const benDrawing = await ben.waitView((v) => v.phase === "drawing", "ben drawing");
-  check(benDrawing.word === null && benDrawing.hint?.includes("_"), "guesser sees only blanks");
+  check(
+    benDrawing.word === null && benDrawing.hint === null,
+    "hidden mode: guesser sees no blanks or length",
+  );
 
   // Strokes reach other players, and a late joiner gets them replayed.
   const stroke = { k: "line", s: "s1", c: "#e63946", w: 10, p: [10, 10, 200, 150, 300, 90] };

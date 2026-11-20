@@ -73,3 +73,19 @@ describe("protocol validation", () => {
     expect(clientMessageSchema.safeParse(msg).success).toBe(false);
   });
 });
+
+describe("lobby option validation", () => {
+  it.each([
+    [{ wordChoices: 0 }],
+    [{ wordChoices: 6 }],
+    [{ hints: -1 }],
+    [{ hints: 6 }],
+    [{ wordMode: "mystery" }],
+  ])("rejects %j", (patch) => {
+    expect(clientMessageSchema.safeParse({ t: "settings", patch }).success).toBe(false);
+  });
+
+  it("accepts choosing the fifth word", () => {
+    expect(clientMessageSchema.safeParse({ t: "choose", index: 4 }).success).toBe(true);
+  });
+});

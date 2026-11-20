@@ -123,8 +123,15 @@ The cost is a refreshing host loses the role.
 - Guesser: 300 for an instant guess, falling linearly to 50 at the buzzer,
   rounded to 5.
 - Drawer: up to 200, times the share of eligible guessers who got it.
-- Hints: up to 3 letters, evenly spaced through the turn; words of 2 letters
-  get none, and the last hidden letter is never revealed.
+- Hints: the host sets the most letters revealed, 0 to 5 (default 3),
+  evenly spaced through the turn. Short words get fewer: never more than
+  about half the letters, and the last hidden letter is never revealed.
+- Word count (how many words the drawer picks from): 1 to 5, default 3.
+- Word mode: "normal", or "hidden", where guessers see no blanks, letter
+  count or hints until the turn ends. Hidden makes the game harder without
+  any new rule, since the server simply leaves the hint out of their view.
+- Settings added later get their defaults when an older saved room loads
+  (`upgradeState`), so a deploy never breaks a room that is already open.
 
 Simple and easy to explain. Tune after playing with friends.
 

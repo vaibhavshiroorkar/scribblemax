@@ -16,9 +16,6 @@ Unreleased section of [CHANGELOG](CHANGELOG.md) in the same commit.
 
 ## In progress
 
-- [ ] **More lobby options** (asked 2026-11-20): word count (how many words
-      the drawer picks from, 1-5), number of hints (0-5), word mode
-      (normal, or hidden: no blanks or letter count for guessers).
 - [ ] **iOS and Android pass** (asked 2026-11-20): no input zoom on iOS,
       autocorrect off in the guess box, no pull-to-refresh or bounce while
       drawing, instant reconnect when the phone wakes, dead-socket detection,

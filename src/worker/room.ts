@@ -58,7 +58,8 @@ export class Room extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     void ctx.blockConcurrencyWhile(async () => {
-      this.game = (await ctx.storage.get<G.GameState>(STATE_KEY)) ?? null;
+      const stored = await ctx.storage.get<G.GameState>(STATE_KEY);
+      this.game = stored ? G.upgradeState(stored) : null;
     });
   }
 

@@ -9,7 +9,7 @@
 //   lobby -> choosing -> drawing -> turnEnd -> choosing ... -> gameOver -> lobby
 
 import type { Avatar } from "./avatar";
-import type { ChatLine, Phase, PublicPlayer, RoomView, SettingsPatch } from "./protocol";
+import type { ChatLine, Phase, PublicPlayer, RoomView, SettingsPatch, WordMode } from "./protocol";
 import type { TurnEndReason } from "./protocol";
 import { buildWordPool, MIN_WORDS_TO_START, parseCustomWords, type PackId } from "./words";
 
@@ -19,7 +19,6 @@ export const RECONNECT_GRACE_MS = 60_000;
 /** A room with nobody connected is deleted after this long. */
 export const EMPTY_ROOM_TTL_MS = 10 * 60_000;
 export const MIN_PLAYERS = 2;
-export const MAX_HINTS = 3;
 
 export type Rng = () => number;
 
@@ -38,6 +37,9 @@ export interface Settings {
   rounds: number;
   drawTime: number;
   maxPlayers: number;
+  wordChoices: number;
+  hints: number;
+  wordMode: WordMode;
   packs: PackId[];
   customWordsText: string;
   customWords: string[];
@@ -90,11 +92,24 @@ export const DEFAULT_SETTINGS: Settings = {
   rounds: 3,
   drawTime: 80,
   maxPlayers: 8,
+  wordChoices: 3,
+  hints: 3,
+  wordMode: "normal",
   packs: ["general"],
   customWordsText: "",
   customWords: [],
   customOnly: false,
 };
+
+/**
+ * Bring a state saved by an older version up to date. Rooms live in storage
+ * across deploys, so a room created before a setting existed must still
+ * load. Missing settings take their defaults.
+ */
+export function upgradeState(s: GameState): GameState {
+  s.settings = { ...structuredClone(DEFAULT_SETTINGS), ...s.settings };
+  return s;
+}
 
 export function createGame(code: string, now: number): GameState {
   return {
@@ -219,6 +234,9 @@ export function updateSettings(s: GameState, byId: string, patch: SettingsPatch)
   if (patch.rounds !== undefined) st.rounds = patch.rounds;
   if (patch.drawTime !== undefined) st.drawTime = patch.drawTime;
   if (patch.maxPlayers !== undefined) st.maxPlayers = Math.max(patch.maxPlayers, s.players.length);
+  if (patch.wordChoices !== undefined) st.wordChoices = patch.wordChoices;
+  if (patch.hints !== undefined) st.hints = patch.hints;
+  if (patch.wordMode !== undefined) st.wordMode = patch.wordMode;
   if (patch.packs !== undefined) st.packs = [...new Set(patch.packs)];
   if (patch.customOnly !== undefined) st.customOnly = patch.customOnly;
   if (patch.customWordsText !== undefined) {
@@ -299,7 +317,8 @@ function beginDrawing(s: GameState, word: string, now: number): void {
   s.wordChoices = [];
   s.usedWords.push(word);
   s.revealed = [];
-  s.hintTimes = hintSchedule(word, now, s.settings.drawTime);
+  const maxHints = s.settings.wordMode === "hidden" ? 0 : s.settings.hints;
+  s.hintTimes = hintSchedule(word, now, s.settings.drawTime, maxHints);
   s.phaseEndsAt = now + s.settings.drawTime * 1000;
 }
 
@@ -454,10 +473,18 @@ function hideableIndexes(word: string): number[] {
   return [...word].flatMap((ch, i) => (/[\p{L}\p{N}]/u.test(ch) ? [i] : []));
 }
 
-/** Evenly spaced reveal times. Short words get fewer hints. */
-export function hintSchedule(word: string, start: number, drawTimeSec: number): number[] {
+/**
+ * Evenly spaced reveal times, at most `maxHints`. Short words get fewer, so
+ * hints never give away more than about half the letters.
+ */
+export function hintSchedule(
+  word: string,
+  start: number,
+  drawTimeSec: number,
+  maxHints = DEFAULT_SETTINGS.hints,
+): number[] {
   const n = hideableIndexes(word).length;
-  const hints = Math.min(MAX_HINTS, Math.floor((n - 1) / 2));
+  const hints = Math.min(maxHints, Math.floor((n - 1) / 2));
   const total = drawTimeSec * 1000;
   return Array.from({ length: Math.max(0, hints) }, (_, i) =>
     Math.round(start + (total * (i + 1)) / (hints + 1)),
@@ -483,10 +510,11 @@ function pickWordChoices(s: GameState, rng: Rng): string[] {
   const pool = wordPool(s);
   const used = new Set(s.usedWords.map((w) => w.toLowerCase()));
   let candidates = pool.filter((w) => !used.has(w.toLowerCase()));
-  if (candidates.length < 3) candidates = pool; // long game: allow repeats
+  const count = s.settings.wordChoices;
+  if (candidates.length < count) candidates = pool; // long game: allow repeats
   const picks: string[] = [];
   const bag = [...candidates];
-  while (picks.length < 3 && bag.length > 0) {
+  while (picks.length < count && bag.length > 0) {
     picks.push(bag.splice(Math.floor(rng() * bag.length), 1)[0]!);
   }
   return picks;
@@ -559,7 +587,8 @@ export function viewFor(s: GameState, viewerId: string, now: number): RoomView {
   let word: string | null = null;
   let hint: string | null = null;
   if (s.phase === "drawing" && s.word) {
-    hint = hintMask(s.word, s.revealed);
+    // Hidden mode: guessers get no blanks at all, so not even the length.
+    hint = st.wordMode === "hidden" && !knows ? null : hintMask(s.word, s.revealed);
     if (knows) word = s.word;
   } else if (s.phase === "turnEnd" && s.word) {
     hint = s.word;
@@ -575,6 +604,9 @@ export function viewFor(s: GameState, viewerId: string, now: number): RoomView {
       rounds: st.rounds,
       drawTime: st.drawTime,
       maxPlayers: st.maxPlayers,
+      wordChoices: st.wordChoices,
+      hints: st.hints,
+      wordMode: st.wordMode,
       packs: st.packs,
       customOnly: st.customOnly,
       customWordCount: st.customWords.length,

@@ -1,7 +1,13 @@
 // The pre-game screen: invite link, settings (host edits, others watch),
 // word packs and the start button.
 import { useEffect, useState } from "preact/hooks";
-import { LIMITS, type ClientMessage, type RoomView, type SettingsPatch } from "../shared/protocol";
+import {
+  LIMITS,
+  type ClientMessage,
+  type RoomView,
+  type SettingsPatch,
+  type WordMode,
+} from "../shared/protocol";
 import { MIN_WORDS_TO_START, PACKS, PACK_IDS, type PackId } from "../shared/words";
 import { inviteUrl } from "./api";
 
@@ -81,7 +87,49 @@ export function Lobby({ view, send }: Props) {
               ))}
             </select>
           </label>
+          <label title="How many words the drawer picks from">
+            Word count
+            <select
+              disabled={!isHost}
+              value={st.wordChoices}
+              onChange={(e) => patch({ wordChoices: Number(e.currentTarget.value) })}
+            >
+              {range(LIMITS.wordChoices.min, LIMITS.wordChoices.max).map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label title="Most letters revealed during a turn">
+            Hints
+            <select
+              disabled={!isHost || st.wordMode === "hidden"}
+              value={st.wordMode === "hidden" ? 0 : st.hints}
+              onChange={(e) => patch({ hints: Number(e.currentTarget.value) })}
+            >
+              {range(LIMITS.hints.min, LIMITS.hints.max).map((n) => (
+                <option key={n} value={n}>
+                  {n === 0 ? "None" : n}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label title="Hidden: guessers see no blanks or letter count">
+            Word mode
+            <select
+              disabled={!isHost}
+              value={st.wordMode}
+              onChange={(e) => patch({ wordMode: e.currentTarget.value as WordMode })}
+            >
+              <option value="normal">Normal</option>
+              <option value="hidden">Hidden</option>
+            </select>
+          </label>
         </div>
+        {st.wordMode === "hidden" && (
+          <p class="hint-text">Hidden: guessers see no blanks, letter count or hints.</p>
+        )}
 
         <h3>Word packs</h3>
         <div class={`packs ${st.customOnly ? "muted" : ""}`}>

@@ -10,8 +10,15 @@ export function TopBar({ view, clockOffset }: { view: RoomView; clockOffset: num
   let center = "";
   let label = "";
   if (view.phase === "drawing") {
-    center = view.word ?? view.hint ?? "";
-    label = isDrawer ? "Draw this" : view.word ? "You got it" : "Guess this";
+    // A null hint for a guesser means hidden mode: not even the length shows.
+    center = view.word ?? view.hint ?? "?";
+    label = isDrawer
+      ? "Draw this"
+      : view.word
+        ? "You got it"
+        : view.hint === null
+          ? "Guess the hidden word"
+          : "Guess this";
   } else if (view.phase === "choosing") {
     label = isDrawer ? "Pick a word" : `${drawer?.name ?? "Someone"} is choosing`;
   } else if (view.phase === "turnEnd") {
@@ -23,7 +30,7 @@ export function TopBar({ view, clockOffset }: { view: RoomView; clockOffset: num
     label = `Room ${view.code}`;
     center = "Waiting in the lobby";
   }
-  const isHint = view.phase === "drawing" && !view.word;
+  const isHint = view.phase === "drawing" && !view.word && view.hint !== null;
   const letters = [...center].filter((c) => c !== " ").length;
 
   return (

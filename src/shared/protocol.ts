@@ -26,7 +26,15 @@ export const LIMITS = {
   rounds: { min: 1, max: 10 },
   drawTime: { min: 20, max: 240 },
   maxPlayers: { min: 2, max: 12 },
+  /** How many words the drawer picks from. */
+  wordChoices: { min: 1, max: 5 },
+  /** Most letters revealed during a turn. */
+  hints: { min: 0, max: 5 },
 } as const;
+
+/** "hidden": guessers see no blanks, no letter count and no hints. */
+export const WORD_MODES = ["normal", "hidden"] as const;
+export type WordMode = (typeof WORD_MODES)[number];
 
 const intIn = (min: number, max: number) => z.number().int().min(min).max(max);
 const color = z.string().regex(/^#[0-9a-f]{6}$/i);
@@ -73,6 +81,9 @@ export const settingsPatchSchema = z
     rounds: intIn(LIMITS.rounds.min, LIMITS.rounds.max),
     drawTime: intIn(LIMITS.drawTime.min, LIMITS.drawTime.max),
     maxPlayers: intIn(LIMITS.maxPlayers.min, LIMITS.maxPlayers.max),
+    wordChoices: intIn(LIMITS.wordChoices.min, LIMITS.wordChoices.max),
+    hints: intIn(LIMITS.hints.min, LIMITS.hints.max),
+    wordMode: z.enum(WORD_MODES),
     packs: z.array(z.enum(PACK_IDS)).max(PACK_IDS.length),
     // Raw text from the host's box; the server parses and cleans it.
     customWordsText: z.string().max(20_000),
@@ -91,7 +102,7 @@ export const clientMessageSchema = z.discriminatedUnion("t", [
   }),
   z.object({ t: z.literal("settings"), patch: settingsPatchSchema }),
   z.object({ t: z.literal("start") }),
-  z.object({ t: z.literal("choose"), index: intIn(0, 2) }),
+  z.object({ t: z.literal("choose"), index: intIn(0, LIMITS.wordChoices.max - 1) }),
   z.object({ t: z.literal("chat"), text: z.string().trim().min(1).max(CHAT_MAX_LENGTH) }),
   z.object({ t: z.literal("draw"), ops: z.array(drawOpSchema).min(1).max(MAX_OPS_PER_MESSAGE) }),
   z.object({ t: z.literal("kick"), playerId: z.string().max(32) }),
@@ -117,6 +128,9 @@ export interface PublicSettings {
   rounds: number;
   drawTime: number;
   maxPlayers: number;
+  wordChoices: number;
+  hints: number;
+  wordMode: WordMode;
   packs: PackId[];
   customOnly: boolean;
   customWordCount: number;
@@ -144,7 +158,7 @@ export interface RoomView {
   hint: string | null;
   /** The full word: drawer during the turn, everyone at turn end. */
   word: string | null;
-  /** Three choices, drawer only, while choosing. */
+  /** The word choices (1-5), drawer only, while choosing. */
   wordChoices: string[] | null;
   /** Points earned last turn, shown on the turn-end screen. */
   turnPoints: Record<string, number> | null;

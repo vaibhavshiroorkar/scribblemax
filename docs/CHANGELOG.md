@@ -5,7 +5,10 @@ Open work is in [PENDING](PENDING.md); reasons are in [DECISIONS](DECISIONS.md).
 
 ## Unreleased
 
-Nothing yet.
+- Lobby options: word count (the drawer picks from 1 to 5 words), hints
+  (0 to 5 letters revealed), and word mode (normal, or hidden: guessers see
+  no blanks or letter count).
+- Rooms saved by an older version load with defaults for new settings.
 
 ## 0.2.0 (2026-11-20): Mobile UI
 
