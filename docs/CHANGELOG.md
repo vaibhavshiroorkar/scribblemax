@@ -5,6 +5,10 @@ Open work is in [PENDING](PENDING.md); reasons are in [DECISIONS](DECISIONS.md).
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.1.1 (2026-11-20): Scribblemax, live
+
 - Named Scribblemax (was the placeholder "Doodle Dash").
 - Deployed to https://scribblemax.vaibhavjtgz.workers.dev; the 20-check smoke
   test passes against the live site.
