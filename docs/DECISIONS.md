@@ -134,6 +134,15 @@ Lilita One, from the Chalkboard demo, with Nunito for body text as before.
 Gochi Hand was hard to read in word choices and blanks. Demos:
 docs/design/color-schemes.html.
 
+## 2026-11-20: Board shape 5:4
+
+Every device shares one board shape, so on portrait phones (where the board
+is as wide as the screen) only a taller shape makes it bigger. The owner
+asked for "slightly bigger" on mobile: 5:4 gives +7% height on a 390px
+phone and costs landscape screens about 6% width. Measured alternatives:
+10:9 (+20% / -17%) and 1:1 (+33% / -25%). The shape lives in CANVAS_WIDTH
+and CANVAS_HEIGHT (shared/protocol.ts) and --board-w / --board-h (CSS).
+
 ## 2026-11-20: Stroke batching every 50 ms
 
 The drawer paints each segment locally at once and sends points in batches

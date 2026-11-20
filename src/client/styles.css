@@ -16,6 +16,10 @@
   --knowers-bg: #fff4cc;
   --shadow: 4px 4px 0 var(--ink);
   --radius: 14px;
+  /* Board shape in drawing units; mirrors CANVAS_WIDTH and CANVAS_HEIGHT in
+     shared/protocol.ts. */
+  --board-w: 800;
+  --board-h: 640;
   --display: "Lilita One", "Nunito", system-ui, sans-serif;
   --body: "Nunito", system-ui, sans-serif;
   color-scheme: light;
@@ -690,7 +694,7 @@ button:focus-visible {
 
 .board-wrap {
   position: relative;
-  width: min(100%, calc(var(--board-max-h) * 4 / 3));
+  width: min(100%, calc(var(--board-max-h) * var(--board-w) / var(--board-h)));
   margin: 0 auto;
   /* The toolbar layout follows the board's width, not the screen's. */
   container: board / inline-size;
@@ -704,7 +708,7 @@ button:focus-visible {
 
 .canvas {
   width: 100%;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: var(--board-w) / var(--board-h);
   display: block;
   background: #fff;
   border: 2px solid var(--ink);
@@ -890,7 +894,7 @@ button:focus-visible {
 .overlay {
   position: absolute;
   inset: 0;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: var(--board-w) / var(--board-h);
   display: grid;
   place-items: center;
   background: color-mix(in srgb, var(--paper) 70%, transparent);
@@ -1476,7 +1480,7 @@ label {
 
   .in-game .board-wrap {
     /* Leave the right column at least ~240px for the top bar and chat. */
-    width: min(calc(100vw - 260px), calc(var(--board-max-h) * 4 / 3));
+    width: min(calc(100vw - 260px), calc(var(--board-max-h) * var(--board-w) / var(--board-h)));
   }
 
   .in-game .topbar {
@@ -1495,7 +1499,7 @@ label {
 }
 
 /* Narrow portrait phones: the board runs edge to edge. Every device shares
-   one 4:3 board, so width is the limit here, and the side margins are the
+   one board shape, so width is the limit here, and the side margins are the
    only room left to take. */
 @media (max-width: 520px) and (orientation: portrait) {
   .in-game .stage {

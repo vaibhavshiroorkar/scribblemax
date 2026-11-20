@@ -10,7 +10,12 @@ import { PACK_IDS, type PackId } from "./words";
 
 /** Canvas size in drawing units. Every client scales this to its screen. */
 export const CANVAS_WIDTH = 800;
-export const CANVAS_HEIGHT = 600;
+/**
+ * 5:4, a little taller than 4:3, so portrait phones (where the board is
+ * width-limited) get a bigger board. The CSS mirrors these numbers in
+ * --board-w and --board-h (client/styles.css); change both together.
+ */
+export const CANVAS_HEIGHT = 640;
 
 export const NAME_MAX_LENGTH = 20;
 export const CHAT_MAX_LENGTH = 120;

@@ -11,6 +11,8 @@ Open work is in [PENDING](PENDING.md); reasons are in [DECISIONS](DECISIONS.md).
   to bottom (844x390: 424x318 to 496x372). Portrait phones: the board runs
   edge to edge (390 wide: 370x278 to 390x293). Desktop palette in 12
   columns so the toolbar stays one row.
+- Board shape 5:4 (800x640 units, was 4:3) so portrait phones get a taller
+  board (390 wide: 293 to 312 tall); landscape screens lose about 6% width.
 - Deleted the stray `skribblemax` Worker left by a mis-timed deploy during the
   rename; only `scribblemax` remains.
 

@@ -5,8 +5,8 @@ import type { DrawOp } from "../shared/protocol";
 export const PAPER = "#ffffff";
 
 /**
- * Backing-store pixels per drawing unit. The board is 800x600 units on every
- * device; at 1.5x the canvas holds 1200x900 pixels, enough for a 3x phone
+ * Backing-store pixels per drawing unit. The board is 800x640 units on every
+ * device; at 1.5x the canvas holds 1200x960 pixels, enough for a 3x phone
  * screen showing the board about 370 CSS pixels wide, without blur. Higher
  * would slow the bucket fill, which reads every pixel.
  */

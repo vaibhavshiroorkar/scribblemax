@@ -115,7 +115,7 @@ another tab, 4003 kicked, 4404 room gone.
 
 ### Drawing ops
 
-The canvas is 800 x 600 units on every device; each client scales it.
+The canvas is 800 x 640 units (5:4) on every device; each client scales it.
 
 - `line {s, c, w, p}`: a stroke segment. `s` is the stroke id, `p` a flat
   `[x0, y0, x1, y1, ...]` list. The drawer streams a stroke as several `line`
