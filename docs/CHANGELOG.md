@@ -5,6 +5,12 @@ Open work is in [PENDING](PENDING.md); reasons are in [DECISIONS](DECISIONS.md).
 
 ## Unreleased
 
+- Bigger drawing board. Desktop: players and chat share one right column and
+  the board fills the rest at full height (1440x900: 834x626 to 1051x788).
+  Landscape phones: the top bar moves beside the board, which now runs top
+  to bottom (844x390: 424x318 to 496x372). Portrait phones: the board runs
+  edge to edge (390 wide: 370x278 to 390x293). Desktop palette in 12
+  columns so the toolbar stays one row.
 - Deleted the stray `skribblemax` Worker left by a mis-timed deploy during the
   rename; only `scribblemax` remains.
 

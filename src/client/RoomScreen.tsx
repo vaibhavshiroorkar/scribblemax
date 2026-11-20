@@ -74,8 +74,8 @@ export function RoomScreen(props: { code: string; profile: Profile; goHome: () =
         <p class="loading">Joining room {props.code}...</p>
       ) : (
         <>
-          <TopBar view={view} clockOffset={room.clockOffset} />
           <div class={`room-grid phase-${view.phase}`}>
+            <TopBar view={view} clockOffset={room.clockOffset} />
             <aside class="side">
               <Players view={view} send={send} />
             </aside>

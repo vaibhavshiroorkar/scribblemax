@@ -407,8 +407,12 @@ button:focus-visible {
   flex-direction: column;
   padding: 10px 16px 16px;
   gap: 10px;
-  max-width: 1400px;
-  margin: 0 auto;
+}
+
+.room.in-game {
+  height: var(--app-h, 100dvh);
+  min-height: 0;
+  overflow: hidden;
 }
 
 .loading {
@@ -555,17 +559,40 @@ button:focus-visible {
   }
 }
 
+/* Desktop: the board takes the whole left side at full height; players
+   and chat share one column on the right. Phone layouts below rearrange
+   the same four areas. */
 .room-grid {
   flex: 1;
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr) 290px;
+  grid-template-columns: minmax(0, 1fr) clamp(260px, 22vw, 340px);
+  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-areas:
+    "top top"
+    "board players"
+    "board chat";
   gap: 12px;
   min-height: 0;
 }
 
-.side,
+.room-grid > .topbar {
+  grid-area: top;
+}
+
 .stage {
+  grid-area: board;
   min-width: 0;
+}
+
+.side {
+  grid-area: players;
+  min-width: 0;
+  max-height: 40vh;
+  overflow-y: auto;
+}
+
+.room-grid > .chat {
+  grid-area: chat;
 }
 
 /* Players */
@@ -653,11 +680,12 @@ button:focus-visible {
    current by viewport.ts). So the whole game fits on screen, and on phones
    the board shrinks instead of scrolling away when the keyboard opens. */
 .room {
-  --board-max-h: calc(var(--app-h, 100dvh) - 120px);
+  --board-max-h: calc(var(--app-h, 100dvh) - 112px);
 }
 
+/* Wide boards show the full two-row palette (about 80px with its gap). */
 .room.is-drawer {
-  --board-max-h: calc(var(--app-h, 100dvh) - 210px);
+  --board-max-h: calc(var(--app-h, 100dvh) - 208px);
 }
 
 .board-wrap {
@@ -706,9 +734,11 @@ button:focus-visible {
   padding: 8px;
 }
 
+/* 12 columns: the 16 colors, the any-color swatch and up to 7 recent
+   custom colors fit in two rows, keeping the toolbar one line tall. */
 .palette {
   display: grid;
-  grid-template-columns: repeat(8, 28px);
+  grid-template-columns: repeat(12, 28px);
   gap: 4px;
 }
 
@@ -798,11 +828,11 @@ button:focus-visible {
   border: 2px solid var(--ink);
 }
 
-/* When the board is narrower than the full toolbar (phones, landscape,
+/* When the board is narrower than the full toolbar, about 800px (phones, landscape,
    short laptop screens), the tools collapse into one row: a color button
    that opens the palette as a popover, a size button that cycles sizes,
    and the tool icons. */
-@container board (max-width: 700px) {
+@container board (max-width: 820px) {
   .toolbar {
     flex-wrap: nowrap;
     gap: 4px;
@@ -1027,7 +1057,6 @@ button:focus-visible {
   border-radius: var(--radius);
   box-shadow: var(--shadow);
   min-height: 0;
-  max-height: calc(100dvh - 110px);
   overflow: hidden;
 }
 
@@ -1202,9 +1231,6 @@ label {
   }
 
   .room.in-game {
-    height: var(--app-h, 100dvh);
-    min-height: 0;
-    overflow: hidden;
     /* Room left for the top bar, players strip and a usable chat. */
     --board-max-h: calc(var(--app-h, 100dvh) - 300px);
   }
@@ -1221,8 +1247,14 @@ label {
   }
 
   .in-game .stage,
-  .in-game .side {
+  .in-game .side,
+  .room-grid > .topbar {
     flex: none;
+  }
+
+  .side {
+    max-height: none;
+    overflow: visible;
   }
 
   .chat {
@@ -1417,17 +1449,34 @@ label {
   }
 }
 
-/* Phones held sideways: board on the left at full height, players and chat
-   on the right. Comes after the portrait rules, which also match here. */
+/* Phones held sideways: the board fills the full height on the left; the
+   top bar, players and chat stack on the right. Comes after the portrait
+   rules, which also match here. */
 @media (max-width: 900px) and (orientation: landscape) and (max-height: 520px) {
   .room.in-game {
     gap: 6px;
     padding-top: 6px;
-    --board-max-h: calc(var(--app-h, 100dvh) - 72px);
+    --board-max-h: calc(var(--app-h, 100dvh) - 18px);
   }
 
   .room.in-game.is-drawer {
-    --board-max-h: calc(var(--app-h, 100dvh) - 132px);
+    --board-max-h: calc(var(--app-h, 100dvh) - 82px);
+  }
+
+  .in-game .room-grid {
+    display: grid;
+    grid-template-columns: auto minmax(200px, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-areas:
+      "board top"
+      "board players"
+      "board chat";
+    gap: 6px 10px;
+  }
+
+  .in-game .board-wrap {
+    /* Leave the right column at least ~240px for the top bar and chat. */
+    width: min(calc(100vw - 260px), calc(var(--board-max-h) * 4 / 3));
   }
 
   .in-game .topbar {
@@ -1435,35 +1484,37 @@ label {
     padding-block: 0.1rem;
   }
 
+  .in-game .round {
+    font-size: 0.72rem;
+  }
+
   .in-game .timer {
     min-width: 2.2rem;
     height: 2.2rem;
   }
+}
 
-  .in-game .room-grid {
-    display: grid;
-    grid-template-columns: auto minmax(180px, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
-    gap: 6px 10px;
-  }
-
+/* Narrow portrait phones: the board runs edge to edge. Every device shares
+   one 4:3 board, so width is the limit here, and the side margins are the
+   only room left to take. */
+@media (max-width: 520px) and (orientation: portrait) {
   .in-game .stage {
-    grid-column: 1;
-    grid-row: 1 / span 2;
+    margin-left: calc(-1 * max(10px, env(safe-area-inset-left)));
+    margin-right: calc(-1 * max(10px, env(safe-area-inset-right)));
   }
 
-  .in-game .board-wrap {
-    width: min(62vw, calc(var(--board-max-h) * 4 / 3));
+  .in-game .canvas {
+    border-left: 0;
+    border-right: 0;
+    border-radius: 0;
+    box-shadow: none;
   }
 
-  .in-game .side {
-    grid-column: 2;
-    grid-row: 1;
-    min-width: 0;
+  .in-game .overlay {
+    border-radius: 0;
   }
 
-  .in-game .chat {
-    grid-column: 2;
-    grid-row: 2;
+  .in-game .toolbar {
+    margin-inline: max(10px, env(safe-area-inset-left));
   }
 }
