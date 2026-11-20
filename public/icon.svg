@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Full-bleed square: iOS and Android round the corners themselves, and the
+       doodle stays inside the central 80% so maskable crops never cut it. -->
+  <rect width="64" height="64" fill="#ffd166"/>
+  <path d="M15 45c8-19 15-27 21-23s-4 13 4 15 9-9 11-13" fill="none" stroke="#1d3557" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="50" cy="22" r="3.2" fill="#ef476f"/>
+</svg>

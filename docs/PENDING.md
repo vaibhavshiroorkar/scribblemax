@@ -22,17 +22,14 @@ Unreleased section of [CHANGELOG](CHANGELOG.md) in the same commit.
       in [design/color-schemes.html](design/color-schemes.html), each with its
       own display font, which also settles the request for a more readable
       font than the handwritten one. Apply the pick once chosen.
-- [ ] **iOS and Android pass** (asked 2026-11-20): no input zoom on iOS,
-      autocorrect off in the guess box, no pull-to-refresh or bounce while
-      drawing, instant reconnect when the phone wakes, dead-socket detection,
-      screen stays on during a game, sharp canvas on 3x screens, add to home
-      screen. Test on WebKit (iPhone) and Chromium (Android) in CI.
 
 ## Next milestone: hardening (0.3.0)
 
 - [ ] Measure the request count of one real game in the Cloudflare dashboard
       and replace the budget estimate in DECISIONS with the number.
-- [ ] Browser end-to-end test (Playwright, three contexts): create, join by
+- [ ] Grow the phone tests (`tests/e2e`, done for one turn, reload, layout,
+      heartbeat): a three-player game to the end, kick, vote, play again.
+      Original item: browser end-to-end test (Playwright, three contexts): create, join by
       link, draw, guess, late joiner sees the canvas, refresh mid-turn keeps the
       seat. Include the layout check from the mobile pass: at 10 screen sizes
       (320x568 to 1920x1080), no page scroll and the board, guess box and
@@ -47,7 +44,8 @@ Unreleased section of [CHANGELOG](CHANGELOG.md) in the same commit.
 
 - [ ] Vote-kick (majority), alongside the host kick that exists now.
 - [ ] Sound effects (correct guess, tick in last 10 s), with a mute toggle.
-- [ ] Sharper canvas on high-DPI screens (render at devicePixelRatio).
+- [ ] Test the silent dead-socket recovery (heartbeat) on a real phone:
+      lock it for a minute mid-game, unlock, and check it rejoins at once.
 - [ ] Persist canvas ops in batches so a late joiner gets the full drawing
       even after eviction (see DECISIONS, "Canvas history in memory only").
 - [ ] Movies and TV word pack (planned, not yet written).

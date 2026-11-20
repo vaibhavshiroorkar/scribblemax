@@ -29,3 +29,14 @@ jobs:
         run: npm run build
       - name: Smoke test against the real Worker (workerd)
         run: npm run smoke:local
+      - name: Install phone browsers (WebKit for iPhone, Chromium for Android)
+        run: npx playwright install --with-deps chromium webkit
+      - name: Phone tests
+        run: npm run e2e
+      - name: Keep traces of failed phone tests
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-traces
+          path: test-results/
+          retention-days: 7

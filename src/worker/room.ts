@@ -42,6 +42,8 @@ interface Bucket {
 }
 
 const STATE_KEY = "game";
+const PING = "ping";
+const PONG = "pong";
 const NO_EFFECTS: G.Effects = { chat: [], clearCanvas: false };
 
 export class Room extends DurableObject<Env> {
@@ -57,6 +59,9 @@ export class Room extends DurableObject<Env> {
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
+    // Client heartbeats get "pong" from the runtime itself, without waking
+    // this object, so keeping phones' sockets checked costs no compute.
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair(PING, PONG));
     void ctx.blockConcurrencyWhile(async () => {
       const stored = await ctx.storage.get<G.GameState>(STATE_KEY);
       this.game = stored ? G.upgradeState(stored) : null;

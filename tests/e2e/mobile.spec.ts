@@ -1,0 +1,205 @@
+// Phone tests, run once on WebKit (iPhone) and once on Chromium (Android).
+// Each test drives two players in separate browser contexts, the same as two
+// phones in the same room.
+import {
+  expect,
+  test,
+  type Browser,
+  type BrowserContext,
+  type Page,
+  type TestInfo,
+} from "@playwright/test";
+
+interface Player {
+  context: BrowserContext;
+  page: Page;
+}
+
+type ContextOptions = NonNullable<Parameters<Browser["newContext"]>[0]>;
+
+/**
+ * Options for another phone of the project's model. Contexts made with
+ * browser.newContext do not inherit the config's `use`, so pass it along.
+ */
+function phone(info: TestInfo): ContextOptions {
+  const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch, baseURL } = info.project.use;
+  return { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch, baseURL };
+}
+
+/** A second phone of the same model as the test's project. */
+async function newPhone(browser: Browser, options: ContextOptions) {
+  const context = await browser.newContext(options);
+  return { context, page: await context.newPage() };
+}
+
+async function hostAndGuest(browser: Browser, options: ContextOptions) {
+  const host: Player = await newPhone(browser, options);
+  const guest: Player = await newPhone(browser, options);
+  await host.page.goto("/");
+  await host.page.getByLabel("Your name").fill("Ana");
+  await host.page.getByRole("button", { name: "Create a room" }).click();
+  await expect(host.page.getByText("Invite friends")).toBeVisible();
+  await guest.page.goto(host.page.url());
+  await guest.page.getByLabel("Your name").fill("Ben");
+  await guest.page.getByRole("button", { name: "Join game" }).click();
+  await expect(host.page.getByText("Ben joined.")).toBeVisible();
+  return { host, guest };
+}
+
+/** Start the game and have the host pick the first word; returns the word. */
+async function startTurn(host: Page, guest: Page): Promise<string> {
+  await host.getByRole("button", { name: "Start game" }).click();
+  const first = host.locator(".choice").first();
+  const word = (await first.innerText()).trim();
+  await first.click();
+  await expect(guest.getByText("Guess this")).toBeVisible();
+  return word;
+}
+
+/** No page scroll, and the given elements fully inside the visible screen. */
+async function fitsOnScreen(page: Page, selectors: string[]) {
+  return page.evaluate((sels) => {
+    const vh = window.innerHeight;
+    const vw = window.innerWidth;
+    const doc = document.documentElement;
+    const problems: string[] = [];
+    if (doc.scrollHeight > vh + 1) problems.push(`page scrolls: ${doc.scrollHeight} > ${vh}`);
+    if (doc.scrollWidth > vw + 1)
+      problems.push(`page scrolls sideways: ${doc.scrollWidth} > ${vw}`);
+    for (const sel of sels) {
+      const el = document.querySelector(sel);
+      if (!el) {
+        problems.push(`${sel} missing`);
+        continue;
+      }
+      const r = el.getBoundingClientRect();
+      if (r.top < 0 || r.bottom > vh + 1 || r.right > vw + 1) {
+        problems.push(`${sel} off screen (${Math.round(r.top)}..${Math.round(r.bottom)} of ${vh})`);
+      }
+    }
+    return problems;
+  }, selectors);
+}
+
+test("a full turn fits on the phone screen and scores a guess", async ({ browser }, info) => {
+  const { host, guest } = await hostAndGuest(browser, phone(info));
+  const word = await startTurn(host.page, guest.page);
+
+  expect(await fitsOnScreen(host.page, [".canvas", ".toolbar", ".chat-form input"])).toEqual([]);
+  expect(await fitsOnScreen(guest.page, [".canvas", ".chat-form input"])).toEqual([]);
+
+  // The drawer draws; the stroke shows up on the guesser's board.
+  const board = host.page.locator("canvas");
+  const box = (await board.boundingBox())!;
+  await host.page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.3);
+  await host.page.mouse.down();
+  await host.page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.7, { steps: 12 });
+  await host.page.mouse.up();
+  await expect
+    .poll(() =>
+      guest.page.evaluate(() => {
+        const c = document.querySelector("canvas")!;
+        const d = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data;
+        let inked = 0;
+        for (let i = 0; i < d.length; i += 4) if (d[i]! < 128) inked++;
+        return inked;
+      }),
+    )
+    .toBeGreaterThan(100);
+
+  // Keyboard open: the visible screen shrinks; board and guess box stay in view.
+  const size = guest.page.viewportSize()!;
+  const shrunk = Math.round(size.height * 0.58);
+  await guest.page.setViewportSize({ width: size.width, height: shrunk });
+  // The browser fires its resize event a moment after the viewport changes
+  // (later on Chromium than on WebKit); measure once the layout has followed.
+  await expect
+    .poll(() =>
+      guest.page.evaluate(() => document.documentElement.style.getPropertyValue("--app-h")),
+    )
+    .toBe(`${shrunk}px`);
+  await guest.page.locator(".chat-form input").focus();
+  expect(await fitsOnScreen(guest.page, [".canvas", ".chat-form input"])).toEqual([]);
+
+  const input = guest.page.locator(".chat-form input");
+  await input.fill(word.toUpperCase());
+  await input.press("Enter");
+  await expect(host.page.getByText("Ben guessed the word!")).toBeVisible();
+
+  await host.context.close();
+  await guest.context.close();
+});
+
+test("the name box does not make iOS zoom in", async ({ page }) => {
+  await page.goto("/");
+  const fontSize = await page
+    .getByLabel("Your name")
+    .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  expect(fontSize).toBeGreaterThanOrEqual(16);
+});
+
+test("guess box: no autocorrect, no autocapitalize, 16px or larger", async ({ browser }, info) => {
+  const { host, guest } = await hostAndGuest(browser, phone(info));
+  const input = guest.page.locator(".chat-form input");
+  await expect(input).toHaveAttribute("autocorrect", "off");
+  await expect(input).toHaveAttribute("autocapitalize", "off");
+  await expect(input).toHaveAttribute("spellcheck", "false");
+  const fontSize = await input.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  expect(fontSize).toBeGreaterThanOrEqual(16);
+  await host.context.close();
+  await guest.context.close();
+});
+
+// iOS often discards a tab in the background and reloads it when the player
+// returns. The tab keeps its sessionStorage, so the player must get the same
+// seat back. (Playwright's offline mode cannot test this: it leaves an open
+// WebSocket untouched.)
+test("a phone that reloads mid-game comes back as the same player", async ({ browser }, info) => {
+  const { host, guest } = await hostAndGuest(browser, phone(info));
+  await startTurn(host.page, guest.page);
+  await host.page.locator(".player").first().waitFor();
+
+  await guest.page.reload();
+  await expect(host.page.getByText("Ben is back.")).toBeVisible({ timeout: 15_000 });
+  await expect(host.page.locator(".player")).toHaveCount(2);
+  await expect(guest.page.getByText("Guess this")).toBeVisible();
+
+  await host.context.close();
+  await guest.context.close();
+});
+
+test("the server answers heartbeats", async ({ page }) => {
+  await page.goto("/");
+  const code = await page.evaluate(async () => {
+    const res = await fetch("/api/rooms", { method: "POST" });
+    return ((await res.json()) as { code: string }).code;
+  });
+  const reply = await page.evaluate(
+    (c) =>
+      new Promise<string>((resolve, reject) => {
+        const ws = new WebSocket(`${location.origin.replace("http", "ws")}/api/rooms/${c}/ws`);
+        ws.onopen = () => ws.send("ping");
+        ws.onmessage = (e) => {
+          resolve(String(e.data));
+          ws.close();
+        };
+        ws.onerror = () => reject(new Error("socket error"));
+        setTimeout(() => reject(new Error("no reply")), 5_000);
+      }),
+    code,
+  );
+  expect(reply).toBe("pong");
+});
+
+test("the app can be added to the home screen", async ({ page, request }) => {
+  await page.goto("/");
+  const manifestHref = await page.locator('link[rel="manifest"]').getAttribute("href");
+  const manifest = await (await request.get(manifestHref!)).json();
+  expect(manifest.display).toBe("standalone");
+  expect(manifest.icons.some((i: { sizes: string }) => i.sizes === "512x512")).toBe(true);
+  for (const icon of ["/icon-192.png", "/icon-512.png", "/apple-touch-icon.png"]) {
+    const res = await request.get(icon);
+    expect(res.status(), icon).toBe(200);
+    expect(res.headers()["content-type"]).toContain("image/png");
+  }
+});

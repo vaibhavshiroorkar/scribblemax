@@ -7,7 +7,18 @@
       content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
     />
     <meta name="description" content="Draw, guess, laugh. A free party game for friends." />
-    <meta name="theme-color" content="#fdf8ee" />
+    <!-- Browser bar color, per system theme. -->
+    <meta name="theme-color" content="#fdf8ee" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1b1d26" media="(prefers-color-scheme: dark)" />
+    <!-- Add to Home Screen: Android reads the manifest; iOS reads the apple tags. -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Scribblemax" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <!-- Room codes and scores are not phone numbers. -->
+    <meta name="format-detection" content="telephone=no" />
     <title>Scribblemax</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />

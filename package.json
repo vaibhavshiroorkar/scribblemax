@@ -18,7 +18,8 @@
     "format:check": "prettier --check .",
     "cf-typegen": "wrangler types src/worker/worker-configuration.d.ts",
     "smoke:local": "node scripts/smoke-local.mjs",
-    "ci": "bash scripts/ci_local.sh"
+    "ci": "bash scripts/ci_local.sh",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "preact": "^10.29.8",
@@ -29,6 +30,7 @@
     "@emnapi/core": "2.0.0-beta.2",
     "@emnapi/runtime": "1.11.3",
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "1.65.0",
     "@preact/preset-vite": "^2.10.6",
     "eslint": "^10.15.0",
     "globals": "^17.14.0",

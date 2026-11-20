@@ -23,6 +23,20 @@ Open work is in [PENDING](PENDING.md); reasons are in [DECISIONS](DECISIONS.md).
 - Words: about 370 grew to 1,613. Every pack is larger, and ten themed packs
   are new: Sports, Jobs, Nature, Fantasy, Vehicles, Clothing, Music, Body,
   Party & holidays, and India. New packs start off; General is on by default.
+- iOS and Android: guess box with autocorrect and autocapitalize off; no page
+  zoom when tapping a field on iOS; no pull-to-refresh or bounce; no text
+  selection or long-press menus on the board.
+- Phones reconnect the moment the game comes back on screen or the network
+  returns, and a heartbeat every 20 s replaces sockets that died silently
+  while the phone slept (the server answers without waking up).
+- The screen stays on during a game (wake lock, Android and iOS 16.4+).
+- The board renders at 1.5x for sharp lines on high-density screens.
+- Add to Home Screen: app manifest, icons and theme colors for iOS and
+  Android.
+- Phone tests in CI: Playwright on WebKit (iPhone 13) and Chromium (Pixel 7),
+  6 tests each.
+- Color scheme and font demos for the owner to pick from
+  (docs/design/color-schemes.html).
 
 ## 0.2.0 (2026-11-20): Mobile UI
 

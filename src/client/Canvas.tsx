@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { BRUSH_SIZES, CANVAS_HEIGHT, CANVAS_WIDTH, type DrawOp } from "../shared/protocol";
 import { BrushIcon, ClearIcon, EraserIcon, FillIcon, UndoIcon } from "./Icons";
 import { loadRecentColors, MAX_RECENT_COLORS, saveRecentColors } from "./identity";
-import { drawPolyline, PAPER, renderAll, renderOp } from "./render";
+import { drawPolyline, PAPER, RES, renderAll, renderOp, setBoardUnits } from "./render";
 import type { RoomHandle } from "./useRoom";
 
 const FLUSH_MS = 50;
@@ -64,7 +64,11 @@ export function Canvas({ room, canDraw }: Props) {
     saveRecentColors(next);
   };
 
-  const ctx = () => canvasRef.current?.getContext("2d", { willReadFrequently: true }) ?? null;
+  const ctx = () => {
+    const c = canvasRef.current?.getContext("2d", { willReadFrequently: true }) ?? null;
+    if (c) setBoardUnits(c);
+    return c;
+  };
 
   // Apply ops from the server (other people's strokes, resets on new turns).
   useEffect(
@@ -183,8 +187,8 @@ export function Canvas({ room, canDraw }: Props) {
       <canvas
         ref={canvasRef}
         class={`canvas ${canDraw ? `can-draw tool-${tool}` : ""}`}
-        width={CANVAS_WIDTH}
-        height={CANVAS_HEIGHT}
+        width={CANVAS_WIDTH * RES}
+        height={CANVAS_HEIGHT * RES}
         onPointerDown={onDown}
         onPointerMove={onMove}
         onPointerUp={onUp}

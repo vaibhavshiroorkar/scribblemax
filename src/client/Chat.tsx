@@ -61,6 +61,11 @@ export function Chat({ view, lines, send }: Props) {
           placeholder={placeholder}
           aria-label={placeholder}
           autoComplete="off"
+          // Phone keyboards would "correct" a near-miss guess into a word
+          // the player did not mean, or capitalise it. Turn all of that off.
+          autoCorrect="off"
+          autoCapitalize="off"
+          spellcheck={false}
           enterKeyHint="send"
         />
       </form>

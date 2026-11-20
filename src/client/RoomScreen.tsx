@@ -7,6 +7,7 @@ import { TopBar } from "./TopBar";
 import type { Profile } from "./identity";
 import { useRoom, type Status } from "./useRoom";
 import { useAppHeight } from "./viewport";
+import { useWakeLock } from "./wakeLock";
 
 const STATUS_TEXT: Partial<Record<Status, string>> = {
   connecting: "Connecting...",
@@ -23,6 +24,7 @@ export function RoomScreen(props: { code: string; profile: Profile; goHome: () =
   const room = useRoom(props.code, props.profile);
   const { view, status, error, send } = room;
   useAppHeight();
+  useWakeLock(!!view && view.phase !== "lobby");
 
   const ended = END_TEXT[status];
   if (ended) {

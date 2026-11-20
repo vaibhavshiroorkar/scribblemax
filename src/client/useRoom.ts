@@ -19,6 +19,14 @@ export type CanvasEvent = { kind: "reset"; ops: DrawOp[] } | { kind: "ops"; ops:
 const MAX_CHAT_LINES = 200;
 const MAX_BACKOFF_MS = 10_000;
 const ERROR_TOAST_MS = 4_000;
+/** Send a heartbeat this often while connected. */
+const PING_EVERY_MS = 20_000;
+/**
+ * No message at all for this long means the socket is dead even if it still
+ * says OPEN. Phones do this after sleeping: the OS drops the connection
+ * without telling the page.
+ */
+const SILENCE_LIMIT_MS = 45_000;
 
 // Close codes the server uses to say "do not reconnect".
 const CLOSE_REPLACED = 4001;
@@ -73,11 +81,57 @@ export function useRoom(code: string, profile: Profile) {
       }
     };
 
+    let lastHeard = Date.now();
+
+    /** Drop the current socket without triggering the backoff path, then dial again now. */
+    const reconnectNow = (why: string) => {
+      if (stopped) return;
+      console.info(`reconnecting now: ${why}`);
+      const old = wsRef.current;
+      if (old) {
+        old.onclose = null;
+        old.onmessage = null;
+        try {
+          old.close(4000, why);
+        } catch (err) {
+          console.warn("closing stale socket failed", err);
+        }
+      }
+      wsRef.current = null;
+      clearTimeout(retryTimer);
+      attempt = 0;
+      setStatus("reconnecting");
+      connect();
+    };
+
+    const heartbeat = () => {
+      const ws = wsRef.current;
+      if (!ws || ws.readyState !== WebSocket.OPEN) return;
+      if (Date.now() - lastHeard > SILENCE_LIMIT_MS) return reconnectNow("no reply to heartbeats");
+      ws.send("ping");
+    };
+
+    // Coming back to the tab (unlocking the phone, switching back from another
+    // app) or getting the network back: check the socket at once instead of
+    // waiting out a backoff timer or a silent dead connection.
+    const onResume = () => {
+      if (document.visibilityState !== "visible") return;
+      const ws = wsRef.current;
+      const healthy =
+        ws?.readyState === WebSocket.OPEN && Date.now() - lastHeard < PING_EVERY_MS + 5_000;
+      if (ws?.readyState === WebSocket.CONNECTING) return;
+      if (!healthy) reconnectNow("page resumed");
+    };
+    document.addEventListener("visibilitychange", onResume);
+    window.addEventListener("online", onResume);
+    window.addEventListener("pageshow", onResume);
+
     const connect = () => {
       const ws = new WebSocket(roomSocketUrl(code));
       wsRef.current = ws;
       ws.onopen = () => {
         attempt = 0;
+        lastHeard = Date.now();
         setStatus("open");
         const join: ClientMessage = {
           t: "join",
@@ -88,6 +142,8 @@ export function useRoom(code: string, profile: Profile) {
         ws.send(JSON.stringify(join));
       };
       ws.onmessage = (e) => {
+        lastHeard = Date.now();
+        if (e.data === "pong") return;
         try {
           handle(JSON.parse(e.data as string) as ServerMessage);
         } catch (err) {
@@ -108,8 +164,13 @@ export function useRoom(code: string, profile: Profile) {
     };
 
     connect();
+    const pingTimer = setInterval(heartbeat, PING_EVERY_MS);
     return () => {
       stopped = true;
+      clearInterval(pingTimer);
+      document.removeEventListener("visibilitychange", onResume);
+      window.removeEventListener("online", onResume);
+      window.removeEventListener("pageshow", onResume);
       clearTimeout(retryTimer);
       clearTimeout(toastTimer);
       wsRef.current?.close(1000, "left");

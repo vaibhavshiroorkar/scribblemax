@@ -31,7 +31,9 @@ check, format, lint, typecheck, unit tests, build, then a smoke test that plays
 a real turn over WebSockets against the built Worker. The pre-push hook runs it
 too (enable once per clone with `git config core.hooksPath .githooks`).
 
-Single steps: `npm test` (unit tests), `npm run smoke:local` (build first).
+Single steps: `npm test` (unit tests), `npm run smoke:local` (build first),
+`npm run e2e` (phone tests on WebKit and Chromium; build first, and run
+`npx playwright install chromium webkit` once).
 
 ## Deploy it
 

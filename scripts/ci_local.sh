@@ -13,5 +13,6 @@ step "typecheck";          npm run typecheck
 step "unit tests";         npm test
 step "build";              npm run build
 step "smoke (real Worker)"; npm run smoke:local
+step "phones (WebKit + Chromium)"; npm run e2e
 
 printf '\nAll CI steps passed.\n'

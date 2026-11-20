@@ -49,6 +49,29 @@ body {
   min-height: 100%;
 }
 
+html {
+  /* iOS enlarges text after rotating to landscape unless told not to. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  /* No pull-to-refresh (Android) or rubber-band bounce (iOS) dragging the
+     page while someone draws or scrolls the chat. */
+  overscroll-behavior: none;
+}
+
+/* Game surfaces: a long press should not select text or open a menu. */
+.board,
+.toolbar,
+.players,
+.topbar,
+.overlay {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
 body {
   font-family: var(--body);
   color: var(--ink);
@@ -1133,6 +1156,15 @@ button,
 select,
 label {
   touch-action: manipulation;
+}
+
+/* iOS Safari zooms the page into any form field under 16px. */
+@media (max-width: 900px) {
+  input,
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
 }
 
 /* Phones and small tablets, portrait. In a game the room is exactly one

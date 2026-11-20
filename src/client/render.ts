@@ -4,12 +4,28 @@ import type { DrawOp } from "../shared/protocol";
 
 export const PAPER = "#ffffff";
 
+/**
+ * Backing-store pixels per drawing unit. The board is 800x600 units on every
+ * device; at 1.5x the canvas holds 1200x900 pixels, enough for a 3x phone
+ * screen showing the board about 370 CSS pixels wide, without blur. Higher
+ * would slow the bucket fill, which reads every pixel.
+ */
+export const RES = 1.5;
+
+/** All drawing code works in board units; this maps them onto the pixels. */
+export function setBoardUnits(ctx: CanvasRenderingContext2D): void {
+  ctx.setTransform(RES, 0, 0, RES, 0, 0);
+}
+
 /** How far (per RGB channel, 0-255) a pixel may differ and still be filled. */
 const FILL_TOLERANCE = 40;
 
 export function clearCanvas(ctx: CanvasRenderingContext2D): void {
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = PAPER;
   ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  ctx.restore();
 }
 
 /** Wipe and replay a full history. Used after undo, clear and on join. */
@@ -55,7 +71,15 @@ export function drawPolyline(
  * swallows the soft antialiased edge of brush strokes, which would otherwise
  * leave a pale halo inside every outline.
  */
-export function floodFill(ctx: CanvasRenderingContext2D, x: number, y: number, hex: string): void {
+export function floodFill(
+  ctx: CanvasRenderingContext2D,
+  unitX: number,
+  unitY: number,
+  hex: string,
+): void {
+  // Pixel data is in backing-store pixels, not board units.
+  const x = Math.min(ctx.canvas.width - 1, Math.floor(unitX * RES));
+  const y = Math.min(ctx.canvas.height - 1, Math.floor(unitY * RES));
   const { width: w, height: h } = ctx.canvas;
   const img = ctx.getImageData(0, 0, w, h);
   const px = new Uint32Array(img.data.buffer);

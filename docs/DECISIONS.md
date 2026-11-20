@@ -104,6 +104,28 @@ Checked at 10 sizes from 320x568 to 1920x1080: no page scroll, and the
 board, guess box and toolbar fully on screen (verified 2026-11-20 with a
 Playwright script; not yet in CI).
 
+## 2026-11-20: Phones: heartbeats, wake lock, real-engine tests
+
+- **Heartbeat.** The client sends "ping" every 20 s; 45 s without any
+  message means the socket died (phones drop it while asleep without
+  telling the page), so the client dials again. The server answers with
+  `setWebSocketAutoResponse`, which replies without waking the Durable
+  Object, so heartbeats cost no compute. Verified: e2e test gets "pong".
+  Assumed: the silent-death recovery itself, which Playwright cannot
+  simulate (its offline mode leaves open sockets alone); a real-phone check
+  is in PENDING.
+- **Resume.** On `visibilitychange`, `online` and `pageshow` the client
+  checks the socket at once instead of waiting out a backoff timer.
+- **Wake lock** during a game, released in the lobby. Watching someone draw
+  involves no touches, so without it phones lock mid-turn.
+- **Canvas at 1.5x.** 1200x900 pixels covers a 3x phone showing the board
+  about 370 CSS pixels wide. Higher would slow the bucket fill, which reads
+  every pixel.
+- **Tests on WebKit and Chromium** with Playwright device profiles (iPhone
+  13, Pixel 7). WebKit is the engine Safari uses on iOS, so this is the
+  closest check to a real iPhone without one. Pinned to 1.65.0, the newest
+  release over two weeks old on 2026-11-20.
+
 ## 2026-11-20: Stroke batching every 50 ms
 
 The drawer paints each segment locally at once and sends points in batches
