@@ -132,6 +132,7 @@ async function main() {
       drawTime: 20,
       packs: ["general", "nsfw"],
       wordChoices: 5,
+      difficulty: "medium",
       wordMode: "hidden",
     },
   });

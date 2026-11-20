@@ -12,8 +12,6 @@ Unreleased section of [CHANGELOG](CHANGELOG.md) in the same commit.
 
 ## In progress
 
-- [ ] **Word difficulty option** (asked 2026-11-20): easy, medium, hard (and
-      mixed) in the lobby; each word gets a difficulty.
 - [ ] **Speak your guess** (asked 2026-11-20): mic button in the guess box,
       using the browser's speech recognition where it exists.
 - [ ] **Voice chat** (asked 2026-11-20): WebRTC between players, signalling

@@ -1,6 +1,7 @@
 // Word packs and custom words. Each pack is a plain text file in ./words so
 // non-programmers can edit it. The `?raw` suffix makes Vite (and Vitest)
 // inline the file as a string at build time.
+import { wordDifficulty, type DifficultySetting } from "./difficulty";
 import actions from "./words/actions.txt?raw";
 import animals from "./words/animals.txt?raw";
 import body from "./words/body.txt?raw";
@@ -96,13 +97,26 @@ export function parseCustomWords(text: string): string[] {
   return dedupe(words).slice(0, CUSTOM_WORDS_MAX_COUNT);
 }
 
-/** The words a room can draw from, given its pack and custom-word settings. */
+/** A pack's words at one difficulty ("mixed" means all of them). */
+export function packWords(id: PackId, difficulty: DifficultySetting = "mixed"): readonly string[] {
+  const words = PACKS[id].words;
+  return difficulty === "mixed" ? words : words.filter((w) => wordDifficulty(w, id) === difficulty);
+}
+
+/**
+ * The words a room can draw from, given its packs, custom words and
+ * difficulty. Custom words are always included: the host typed them on
+ * purpose, whatever the difficulty.
+ */
 export function buildWordPool(opts: {
   packs: readonly PackId[];
   customWords: readonly string[];
   customOnly: boolean;
+  difficulty?: DifficultySetting;
 }): string[] {
-  const fromPacks = opts.customOnly ? [] : opts.packs.flatMap((id) => PACKS[id].words);
+  const fromPacks = opts.customOnly
+    ? []
+    : opts.packs.flatMap((id) => packWords(id, opts.difficulty));
   return dedupe([...fromPacks, ...opts.customWords]);
 }
 

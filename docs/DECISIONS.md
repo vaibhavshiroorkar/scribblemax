@@ -134,6 +134,20 @@ Lilita One, from the Chalkboard demo, with Nunito for body text as before.
 Gochi Hand was hard to read in word choices and blanks. Demos:
 docs/design/color-schemes.html.
 
+## 2026-11-20: Word difficulty by rule, not by hand
+
+Each of the 1,613 words is rated easy, medium or hard by a rule: one point
+per extra word in a phrase, one for words over 10 letters, plus a weight per
+pack (Actions 1.5; Places, Sports, Jobs, Party, India, NSFW 1; Objects,
+Nature, Fantasy, Vehicles, Music 0.5; the rest 0). Under 1 is easy, 2 or more
+is hard. Two short lists override it ("watermelon" easy, "dew" hard). First
+attempt weighted length heavily and called "helicopter" and "watermelon"
+hard, so length now counts only past 10 letters. Result: 885 easy, 450
+medium, 278 hard (verified by script, 2026-11-20); the default General pack
+alone has at least 24 words per level. The ratings are approximate
+(assumed); fix any by adding it to an override list. Custom words skip the
+filter, since the host chose them.
+
 ## 2026-11-20: Board shape 5:4
 
 Every device shares one board shape, so on portrait phones (where the board

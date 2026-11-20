@@ -6,6 +6,7 @@
 import { z } from "zod";
 import type { Avatar } from "./avatar";
 import { AVATAR_PARTS, upgradeAvatar } from "./avatar";
+import { DIFFICULTY_SETTINGS, type DifficultySetting } from "./difficulty";
 import { PACK_IDS, type PackId } from "./words";
 
 /** Canvas size in drawing units. Every client scales this to its screen. */
@@ -98,6 +99,7 @@ export const settingsPatchSchema = z
     wordChoices: intIn(LIMITS.wordChoices.min, LIMITS.wordChoices.max),
     hints: intIn(LIMITS.hints.min, LIMITS.hints.max),
     wordMode: z.enum(WORD_MODES),
+    difficulty: z.enum(DIFFICULTY_SETTINGS),
     packs: z.array(z.enum(PACK_IDS)).max(PACK_IDS.length),
     // Raw text from the host's box; the server parses and cleans it.
     customWordsText: z.string().max(20_000),
@@ -147,6 +149,7 @@ export interface PublicSettings {
   wordChoices: number;
   hints: number;
   wordMode: WordMode;
+  difficulty: DifficultySetting;
   packs: PackId[];
   customOnly: boolean;
   customWordCount: number;

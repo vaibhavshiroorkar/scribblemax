@@ -5,6 +5,11 @@ Open work is in [PENDING](PENDING.md); reasons are in [DECISIONS](DECISIONS.md).
 
 ## Unreleased
 
+- Word difficulty in the lobby: Mixed (default), Easy, Medium or Hard. Every
+  pack word is rated by a rule (phrases and harder packs score higher; long
+  single nouns stay easy) plus hand-made exceptions in
+  src/shared/difficulty.ts. Custom words are always included. Pack counts in
+  the lobby follow the chosen difficulty.
 - Bigger drawing board. Desktop: players and chat share one right column and
   the board fills the rest at full height (1440x900: 834x626 to 1051x788).
   Landscape phones: the top bar moves beside the board, which now runs top

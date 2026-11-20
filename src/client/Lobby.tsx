@@ -8,7 +8,8 @@ import {
   type SettingsPatch,
   type WordMode,
 } from "../shared/protocol";
-import { MIN_WORDS_TO_START, PACKS, PACK_IDS, type PackId } from "../shared/words";
+import { DIFFICULTY_SETTINGS, type DifficultySetting } from "../shared/difficulty";
+import { MIN_WORDS_TO_START, PACKS, PACK_IDS, packWords, type PackId } from "../shared/words";
 import { inviteUrl } from "./api";
 
 interface Props {
@@ -20,6 +21,13 @@ interface Props {
 const range = (min: number, max: number, step = 1) =>
   Array.from({ length: Math.floor((max - min) / step) + 1 }, (_, i) => min + i * step);
 
+const DIFFICULTY_LABELS: Record<DifficultySetting, string> = {
+  mixed: "Mixed",
+  easy: "Easy",
+  medium: "Medium",
+  hard: "Hard",
+};
+
 const DRAW_TIMES = [30, 45, 60, 80, 100, 120, 150, 180, 240];
 
 export function Lobby({ view, send, onLeave }: Props) {
@@ -30,8 +38,10 @@ export function Lobby({ view, send, onLeave }: Props) {
 
   // Word count shown to the host before they press start, using the same
   // rule as the server (packs unless "custom only", plus custom words).
-  const packWords = st.customOnly ? 0 : st.packs.reduce((n, id) => n + PACKS[id].words.length, 0);
-  const totalWords = packWords + st.customWordCount;
+  const fromPacks = st.customOnly
+    ? 0
+    : st.packs.reduce((n, id) => n + packWords(id, st.difficulty).length, 0);
+  const totalWords = fromPacks + st.customWordCount;
 
   const togglePack = (id: PackId, on: boolean) =>
     patch({ packs: on ? [...st.packs, id] : st.packs.filter((p) => p !== id) });
@@ -116,6 +126,20 @@ export function Lobby({ view, send, onLeave }: Props) {
               ))}
             </select>
           </label>
+          <label title="Which words the drawer is offered">
+            Difficulty
+            <select
+              disabled={!isHost}
+              value={st.difficulty}
+              onChange={(e) => patch({ difficulty: e.currentTarget.value as DifficultySetting })}
+            >
+              {DIFFICULTY_SETTINGS.map((d) => (
+                <option key={d} value={d}>
+                  {DIFFICULTY_LABELS[d]}
+                </option>
+              ))}
+            </select>
+          </label>
           <label title="Hidden: guessers see no blanks or letter count">
             Word mode
             <select
@@ -148,7 +172,7 @@ export function Lobby({ view, send, onLeave }: Props) {
                   {pack.label}
                   {pack.adult && <span class="badge-18">18+</span>}
                 </span>
-                <small>{pack.words.length}</small>
+                <small>{packWords(id, st.difficulty).length}</small>
               </label>
             );
           })}
