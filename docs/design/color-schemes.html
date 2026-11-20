@@ -1,0 +1,731 @@
+<title>Scribblemax Color Schemes</title>
+<meta name="claude:viewport-fit-sides" content="cover" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=DM+Sans:wght@400;600;700&family=Fredoka:wght@400;500;600;700&family=Gochi+Hand&family=Lilita+One&family=Nunito:wght@400;600;800&display=swap"
+/>
+<style>
+  /* Layout: a short intro, then one card per scheme in a 2-up grid (1-up on
+     phones). Each card holds a phone-sized mock of the real game screens,
+     drawn with that scheme's tokens, plus a light/dark switch. */
+  :root {
+    --page-bg: #f3f2ef;
+    --page-fg: #1f2128;
+    --page-soft: #5d6070;
+    --page-card: #ffffff;
+    --page-line: #dddbd4;
+    --page-focus: #3b6ef5;
+    --font-ui: "DM Sans", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --page-bg: #17181d;
+      --page-fg: #ecebe6;
+      --page-soft: #a3a5b3;
+      --page-card: #22242b;
+      --page-line: #33363f;
+      --page-focus: #8aa8ff;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --page-bg: #17181d;
+    --page-fg: #ecebe6;
+    --page-soft: #a3a5b3;
+    --page-card: #22242b;
+    --page-line: #33363f;
+    --page-focus: #8aa8ff;
+    color-scheme: dark;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    background: var(--page-bg);
+    color: var(--page-fg);
+    font-family: var(--font-ui);
+    font-size: 15px;
+    line-height: 1.5;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 28px 48px;
+  }
+  .wrap {
+    max-width: 1060px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  header h1 {
+    font-size: clamp(1.6rem, 4vw, 2.2rem);
+    line-height: 1.15;
+    margin: 0 0 6px;
+    text-wrap: balance;
+  }
+  header p {
+    margin: 0;
+    color: var(--page-soft);
+    max-width: 62ch;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr));
+    gap: 20px;
+  }
+
+  /* One scheme card */
+  .scheme {
+    background: var(--page-card);
+    border: 1px solid var(--page-line);
+    border-radius: 14px;
+    padding: 18px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+  @media (max-width: 560px) {
+    .scheme {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .scheme .phone {
+      justify-self: center;
+    }
+  }
+  .about {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+  .about h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .letter {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--page-soft);
+  }
+  .tag {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--page-soft);
+    border: 1px solid var(--page-line);
+    border-radius: 999px;
+    padding: 1px 8px;
+  }
+  .about p {
+    margin: 0;
+    color: var(--page-soft);
+  }
+  .swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .sw {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.78rem;
+    color: var(--page-soft);
+  }
+  .sw i {
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    border: 1px solid var(--page-line);
+    display: block;
+  }
+  .fonts {
+    font-size: 0.85rem;
+  }
+  .fonts b {
+    font-weight: 700;
+  }
+  .mode {
+    display: inline-flex;
+    border: 1px solid var(--page-line);
+    border-radius: 999px;
+    padding: 2px;
+    align-self: flex-start;
+  }
+  .mode button {
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    border: 0;
+    border-radius: 999px;
+    padding: 4px 12px;
+    background: transparent;
+    color: var(--page-soft);
+    cursor: pointer;
+  }
+  .mode button[aria-pressed="true"] {
+    background: var(--page-fg);
+    color: var(--page-card);
+  }
+  button:focus-visible {
+    outline: 2px solid var(--page-focus);
+    outline-offset: 2px;
+  }
+
+  /* ---- The phone mock. Every color comes from the scheme's --m-* tokens. ---- */
+  .phone {
+    width: 260px;
+    max-width: 100%;
+    border-radius: 26px;
+    padding: 10px;
+    background: var(--m-bg);
+    background-image: var(--m-texture);
+    border: 1px solid var(--page-line);
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    font-family: var(--m-body);
+    color: var(--m-ink);
+    transition: background-color 0.2s;
+  }
+  .m-card {
+    background: var(--m-surface);
+    border: var(--m-border);
+    border-radius: var(--m-radius);
+    box-shadow: var(--m-shadow);
+  }
+  .m-top {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 8px;
+  }
+  .m-round {
+    font-size: 0.66rem;
+    white-space: nowrap;
+  }
+  .m-label {
+    font-size: 0.52rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--m-soft);
+    text-align: center;
+  }
+  .m-word {
+    font-family: var(--m-display);
+    font-size: 1.05rem;
+    text-align: center;
+    line-height: 1.1;
+  }
+  .m-blanks {
+    display: flex;
+    justify-content: center;
+    gap: 3px;
+    padding-top: 4px;
+  }
+  .m-blanks i {
+    width: 9px;
+    height: 2.5px;
+    border-radius: 2px;
+    background: var(--m-ink);
+    display: block;
+  }
+  .m-timer {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    font-size: 0.72rem;
+    background: var(--m-accent);
+    color: var(--m-on-accent);
+    border: var(--m-border);
+  }
+  .m-chips {
+    display: flex;
+    gap: 5px;
+  }
+  .m-chip {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 7px 3px 4px;
+    font-size: 0.66rem;
+    font-weight: 800;
+  }
+  .m-chip.drawing {
+    box-shadow: 0 0 0 2px var(--m-primary);
+  }
+  .m-chip.got {
+    background: var(--m-good-bg);
+  }
+  .m-face {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 1.2px solid var(--m-ink);
+  }
+  .m-board {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    max-width: 100%;
+    background: #fff;
+    border: var(--m-border);
+    border-radius: var(--m-radius);
+    box-shadow: var(--m-shadow);
+    overflow: hidden;
+  }
+  .m-board svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .m-overlay {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: var(--m-scrim);
+  }
+  .m-pick {
+    padding: 8px 10px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-width: 92%;
+  }
+  .m-pick-title {
+    font-family: var(--m-display);
+    font-size: 0.95rem;
+    line-height: 1.15;
+  }
+  .m-choices {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px;
+  }
+  .m-choice {
+    font-family: var(--m-display);
+    font-size: 0.8rem;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--m-surface);
+    border: var(--m-border);
+    color: var(--m-ink);
+  }
+  .m-choice.first {
+    background: var(--m-primary);
+    color: var(--m-on-primary);
+  }
+  .m-chat {
+    padding: 6px 8px;
+    font-size: 0.66rem;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .m-chat .sys {
+    color: var(--m-soft);
+    font-style: italic;
+  }
+  .m-chat .good {
+    color: var(--m-good);
+    font-weight: 800;
+  }
+  .m-chat .close {
+    color: var(--m-warn);
+    font-weight: 700;
+  }
+  .m-input {
+    margin-top: 4px;
+    border: var(--m-border);
+    border-radius: 8px;
+    padding: 3px 6px;
+    color: var(--m-soft);
+  }
+  .m-tools {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+  }
+  .m-tool {
+    flex: 1;
+    height: 20px;
+    border-radius: 6px;
+    border: var(--m-border);
+    background: var(--m-surface);
+  }
+  .m-tool.on {
+    background: var(--m-accent);
+  }
+  .m-tool.ink {
+    background: var(--m-primary);
+  }
+
+  /* ---- Scheme tokens. Each has a light set and a dark set (.is-dark). ---- */
+  .s-sketch {
+    --m-bg: #fdf8ee;
+    --m-texture: linear-gradient(#e9e1cf 1px, transparent 1px) 0 0 / 100% 16px;
+    --m-surface: #ffffff;
+    --m-ink: #1d1d2b;
+    --m-soft: #5b5b6e;
+    --m-primary: #ef476f;
+    --m-on-primary: #ffffff;
+    --m-accent: #ffd166;
+    --m-on-accent: #1d1d2b;
+    --m-good: #06a77d;
+    --m-good-bg: #d8f5ea;
+    --m-warn: #e76f51;
+    --m-scrim: rgba(253, 248, 238, 0.7);
+    --m-border: 1.5px solid #1d1d2b;
+    --m-radius: 10px;
+    --m-shadow: 2px 2px 0 #1d1d2b;
+    --m-display: "Gochi Hand", cursive;
+    --m-body: "Nunito", system-ui, sans-serif;
+  }
+  .s-sketch.is-dark {
+    --m-bg: #1b1d26;
+    --m-texture: linear-gradient(#252836 1px, transparent 1px) 0 0 / 100% 16px;
+    --m-surface: #262a37;
+    --m-ink: #f1ecdf;
+    --m-soft: #a9a6b6;
+    --m-primary: #ff5d84;
+    --m-good: #3ddc97;
+    --m-good-bg: #183b31;
+    --m-warn: #ff8a65;
+    --m-scrim: rgba(27, 29, 38, 0.7);
+    --m-border: 1.5px solid #f1ecdf;
+    --m-shadow: 2px 2px 0 #000;
+  }
+
+  .s-play {
+    --m-bg: #e6f2ff;
+    --m-texture: radial-gradient(#c9e0fb 1.2px, transparent 1.3px) 0 0 / 14px 14px;
+    --m-surface: #ffffff;
+    --m-ink: #14213d;
+    --m-soft: #546181;
+    --m-primary: #ff5a4e;
+    --m-on-primary: #ffffff;
+    --m-accent: #ffc83d;
+    --m-on-accent: #14213d;
+    --m-good: #12a150;
+    --m-good-bg: #dcf7e6;
+    --m-warn: #e8590c;
+    --m-scrim: rgba(230, 242, 255, 0.72);
+    --m-border: 2px solid #14213d;
+    --m-radius: 14px;
+    --m-shadow: 0 3px 0 #14213d;
+    --m-display: "Fredoka", system-ui, sans-serif;
+    --m-body: "Nunito", system-ui, sans-serif;
+  }
+  .s-play.is-dark {
+    --m-bg: #101a33;
+    --m-texture: radial-gradient(#1c2a4d 1.2px, transparent 1.3px) 0 0 / 14px 14px;
+    --m-surface: #1b2745;
+    --m-ink: #eef3ff;
+    --m-soft: #9fb0d4;
+    --m-primary: #ff6b5f;
+    --m-good: #3dd68c;
+    --m-good-bg: #12352a;
+    --m-warn: #ff8a4c;
+    --m-scrim: rgba(16, 26, 51, 0.72);
+    --m-border: 2px solid #3a4a72;
+    --m-shadow: 0 3px 0 #070d1c;
+  }
+
+  .s-grape {
+    --m-bg: #f5f0ff;
+    --m-texture: none;
+    --m-surface: #ffffff;
+    --m-ink: #251b42;
+    --m-soft: #6b6190;
+    --m-primary: #7b5cff;
+    --m-on-primary: #ffffff;
+    --m-accent: #ff7ac6;
+    --m-on-accent: #251b42;
+    --m-good: #10a37f;
+    --m-good-bg: #d9f6ee;
+    --m-warn: #e8590c;
+    --m-scrim: rgba(245, 240, 255, 0.75);
+    --m-border: 1.5px solid #ded4fb;
+    --m-radius: 16px;
+    --m-shadow: 0 4px 14px rgba(84, 56, 190, 0.14);
+    --m-display: "Baloo 2", system-ui, sans-serif;
+    --m-body: "DM Sans", system-ui, sans-serif;
+  }
+  .s-grape.is-dark {
+    --m-bg: #17122b;
+    --m-surface: #231c3d;
+    --m-ink: #f1ecff;
+    --m-soft: #a99ccf;
+    --m-primary: #957bff;
+    --m-accent: #ff8fd0;
+    --m-good: #3fd6a6;
+    --m-good-bg: #133a33;
+    --m-warn: #ff8a4c;
+    --m-scrim: rgba(23, 18, 43, 0.75);
+    --m-border: 1.5px solid #3a2f63;
+    --m-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  }
+
+  .s-chalk {
+    --m-bg: #f4f1e8;
+    --m-texture: none;
+    --m-surface: #ffffff;
+    --m-ink: #1e2b26;
+    --m-soft: #5b6b64;
+    --m-primary: #2f6b55;
+    --m-on-primary: #ffffff;
+    --m-accent: #f2c14e;
+    --m-on-accent: #1e2b26;
+    --m-good: #2f8f5b;
+    --m-good-bg: #dff1e5;
+    --m-warn: #d9622b;
+    --m-scrim: rgba(244, 241, 232, 0.75);
+    --m-border: 1.5px solid #1e2b26;
+    --m-radius: 8px;
+    --m-shadow: none;
+    --m-display: "Lilita One", system-ui, sans-serif;
+    --m-body: "Nunito", system-ui, sans-serif;
+  }
+  .s-chalk.is-dark {
+    --m-bg: #213a32;
+    --m-texture: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1.2px) 0 0 / 6px 6px;
+    --m-surface: #2b4a40;
+    --m-ink: #f3f1e7;
+    --m-soft: #b8c9bf;
+    --m-primary: #f2c14e;
+    --m-on-primary: #1e2b26;
+    --m-accent: #f2c14e;
+    --m-good: #8be0a8;
+    --m-good-bg: #2f5a49;
+    --m-warn: #ffab7a;
+    --m-scrim: rgba(33, 58, 50, 0.75);
+    --m-border: 1.5px solid rgba(243, 241, 231, 0.55);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .phone {
+      transition: none;
+    }
+  }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Scribblemax color schemes</h1>
+    <p>
+      Four directions, each drawn on two real screens: picking a word to draw, and guessing. Switch
+      a card between light and dark. Tell me the letter you want, or mix parts (say, B's colors with
+      D's font).
+    </p>
+  </header>
+
+  <div class="grid" id="grid"></div>
+</div>
+
+<template id="phone-tpl">
+  <div class="phone">
+    <div class="m-card m-top">
+      <span class="m-round">Round <b>2</b>/3</span>
+      <div>
+        <div class="m-label">Pick a word</div>
+      </div>
+      <span class="m-timer">12</span>
+    </div>
+    <div class="m-chips">
+      <span class="m-card m-chip drawing"
+        ><span class="m-face" style="background: #83d483"></span>Ana 340</span
+      >
+      <span class="m-card m-chip"
+        ><span class="m-face" style="background: #ffd166"></span>Ben 290</span
+      >
+      <span class="m-card m-chip"
+        ><span class="m-face" style="background: #8e6bd8"></span>Cy 120</span
+      >
+    </div>
+    <div class="m-board">
+      <div class="m-overlay">
+        <div class="m-card m-pick">
+          <div class="m-pick-title">Choose a word to draw</div>
+          <div class="m-choices">
+            <span class="m-choice first">microphone</span>
+            <span class="m-choice">earth</span>
+            <span class="m-choice">anchor</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="m-card m-top">
+      <span class="m-round">Round <b>2</b>/3</span>
+      <div>
+        <div class="m-label">Guess this</div>
+        <div class="m-blanks"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+      <span class="m-timer">41</span>
+    </div>
+    <div class="m-board">
+      <svg viewBox="0 0 160 120" aria-label="An anchor, drawn">
+        <g
+          fill="none"
+          stroke="#1d1d2b"
+          stroke-width="4"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <circle cx="80" cy="24" r="8" />
+          <path d="M80 32 V96" />
+          <path d="M62 46 H98" />
+          <path d="M44 74 Q50 102 80 98 Q110 102 116 74" />
+          <path d="M38 80 L44 72 L52 80" />
+          <path d="M108 80 L116 72 L122 80" />
+        </g>
+        <path
+          d="M18 106 Q40 98 62 106 T106 106 T150 106"
+          fill="none"
+          stroke="#1982c4"
+          stroke-width="3"
+          stroke-linecap="round"
+        />
+      </svg>
+    </div>
+    <div class="m-card m-tools">
+      <span class="m-tool ink"></span><span class="m-tool"></span><span class="m-tool on"></span
+      ><span class="m-tool"></span><span class="m-tool"></span><span class="m-tool"></span>
+    </div>
+    <div class="m-card m-chat">
+      <span class="sys">Round 2 of 3.</span>
+      <span><b>Ben:</b> boat?</span>
+      <span class="close">"ancher" is close!</span>
+      <span class="good">Cy guessed the word!</span>
+      <span class="m-input">Type your guess</span>
+    </div>
+  </div>
+</template>
+
+<script>
+  // Data for each card. Colors listed here are for the swatch row only; the
+  // mock itself reads the CSS tokens above.
+  const SCHEMES = [
+    {
+      key: "sketch",
+      letter: "A",
+      name: "Sketchbook",
+      tag: "Current",
+      fonts: ["Gochi Hand", "Nunito"],
+      note: "Today's look: ruled paper, ink outlines, hard offset shadows. Charming, but the handwritten face is hard to read in word choices and blanks.",
+      swatches: [
+        ["#fdf8ee", "Paper"],
+        ["#1d1d2b", "Ink"],
+        ["#ef476f", "Coral"],
+        ["#ffd166", "Marigold"],
+        ["#06a77d", "Correct"],
+      ],
+    },
+    {
+      key: "play",
+      letter: "B",
+      name: "Playground",
+      tag: "Recommended",
+      fonts: ["Fredoka", "Nunito"],
+      note: "Sky blue with a dotted grid, tomato and sunflower accents, navy ink. Fredoka is rounded and friendly but reads cleanly at small sizes, so words and blanks stay clear on phones.",
+      swatches: [
+        ["#e6f2ff", "Sky"],
+        ["#14213d", "Navy"],
+        ["#ff5a4e", "Tomato"],
+        ["#ffc83d", "Sunflower"],
+        ["#12a150", "Correct"],
+      ],
+    },
+    {
+      key: "grape",
+      letter: "C",
+      name: "Grape Soda",
+      tag: "Soft",
+      fonts: ["Baloo 2", "DM Sans"],
+      note: "Lavender and violet with a pink accent, soft shadows instead of outlines. Calmer and more modern; less of a doodle feel.",
+      swatches: [
+        ["#f5f0ff", "Lavender"],
+        ["#251b42", "Plum"],
+        ["#7b5cff", "Violet"],
+        ["#ff7ac6", "Bubblegum"],
+        ["#10a37f", "Correct"],
+      ],
+    },
+    {
+      key: "chalk",
+      letter: "D",
+      name: "Chalkboard",
+      tag: "Bold",
+      fonts: ["Lilita One", "Nunito"],
+      note: "Dark mode is a green chalkboard with chalk-white text and a yellow chalk accent; light mode is a warm whiteboard. Lilita One gives chunky, poster-like titles.",
+      swatches: [
+        ["#213a32", "Board"],
+        ["#f3f1e7", "Chalk"],
+        ["#2f6b55", "Pine"],
+        ["#f2c14e", "Yellow chalk"],
+        ["#2f8f5b", "Correct"],
+      ],
+    },
+  ];
+
+  const grid = document.getElementById("grid");
+  const tpl = document.getElementById("phone-tpl");
+  const prefersDark = () =>
+    document.documentElement.dataset.theme === "dark" ||
+    (document.documentElement.dataset.theme !== "light" &&
+      matchMedia("(prefers-color-scheme: dark)").matches);
+
+  for (const s of SCHEMES) {
+    const card = document.createElement("article");
+    card.className = "scheme";
+    card.setAttribute("aria-labelledby", `name-${s.key}`);
+
+    const phone = tpl.content.firstElementChild.cloneNode(true);
+    phone.classList.add(`s-${s.key}`);
+    phone.setAttribute("role", "img");
+    phone.setAttribute("aria-label", `${s.name} scheme on the word choice and guessing screens`);
+    if (prefersDark()) phone.classList.add("is-dark");
+
+    const about = document.createElement("div");
+    about.className = "about";
+    about.innerHTML = `
+      <h2 id="name-${s.key}"><span class="letter">${s.letter}</span>${s.name}<span class="tag">${s.tag}</span></h2>
+      <p>${s.note}</p>
+      <div class="fonts">Titles and words: <b style="font-family:'${s.fonts[0]}'">${s.fonts[0]}</b><br/>Text: <b style="font-family:'${s.fonts[1]}'">${s.fonts[1]}</b></div>
+      <div class="swatches">${s.swatches
+        .map(([c, n]) => `<span class="sw"><i style="background:${c}"></i>${n}</span>`)
+        .join("")}</div>
+      <div class="mode" role="group" aria-label="Preview mode for ${s.name}">
+        <button type="button" id="light-${s.key}" aria-pressed="${!prefersDark()}">Light</button>
+        <button type="button" id="dark-${s.key}" aria-pressed="${prefersDark()}">Dark</button>
+      </div>`;
+
+    const [lightBtn, darkBtn] = about.querySelectorAll(".mode button");
+    const setMode = (dark) => {
+      phone.classList.toggle("is-dark", dark);
+      lightBtn.setAttribute("aria-pressed", String(!dark));
+      darkBtn.setAttribute("aria-pressed", String(dark));
+    };
+    lightBtn.addEventListener("click", () => setMode(false));
+    darkBtn.addEventListener("click", () => setMode(true));
+
+    card.append(phone, about);
+    grid.append(card);
+  }
+</script>
