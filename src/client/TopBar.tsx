@@ -43,10 +43,21 @@ export function TopBar({ view, clockOffset }: { view: RoomView; clockOffset: num
             aria-label={isHint ? `${letters} letters: ${center}` : center}
           >
             {isHint ? (
-              // One box per character, so "____" reads as four blanks, not one line.
-              [...center].map((ch, i) => (
-                <span key={i} class={ch === " " ? "gap" : "ch"}>
-                  {ch}
+              // One box per character, so "____" reads as four blanks, not one
+              // line; grouped per word, so a long phrase wraps between words.
+              center.split(" ").map((word, w) => (
+                <span key={w} class="hint-word">
+                  {[...word].map((ch, i) =>
+                    // A blank is a drawn bar, not an "_" glyph: in the
+                    // handwritten font, adjacent underscores touch.
+                    ch === "_" ? (
+                      <span key={i} class="ch blank" />
+                    ) : (
+                      <span key={i} class="ch">
+                        {ch}
+                      </span>
+                    ),
+                  )}
                 </span>
               ))
             ) : (

@@ -150,6 +150,8 @@ two events. The design copes like this:
 | `App.tsx`                                               | Routes: home (`/`) and room (`/r/CODE`). The join card shows the 18+ badge.                       |
 | `useRoom.ts`                                            | Owns the socket: join on connect, reconnect with backoff, hold the view, chat and canvas history. |
 | `Canvas.tsx`                                            | Pointer input, stroke batching, toolbar. Draws locally at once, sends in batches.                 |
+| `viewport.ts`                                           | Publishes the visible screen height as `--app-h`, so the layout fits above the phone keyboard.    |
+| `Icons.tsx`                                             | Line icons for the drawing tools.                                                                 |
 | `render.ts`                                             | Paints ops; flood fill.                                                                           |
 | `Lobby.tsx`                                             | Invite link, settings, word packs, custom words, start.                                           |
 | `TopBar.tsx`, `Players.tsx`, `Chat.tsx`, `Overlays.tsx` | The game screen.                                                                                  |

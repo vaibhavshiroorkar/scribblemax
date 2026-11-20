@@ -79,6 +79,31 @@ for someone who joins mid-turn. Writing every stroke would cost a storage
 write per message. If the object is evicted mid-turn, a late joiner sees a
 partial canvas; everyone else is unaffected. Revisit if late joiners complain.
 
+## 2026-11-20: Mobile layout fits one visible screen
+
+During a game the room is exactly as tall as the visible screen and never
+scrolls. The board is the only part that flexes: its width is capped so its
+height stays under `--board-max-h`, a budget computed from `--app-h`.
+
+- `--app-h` comes from `window.visualViewport` (`src/client/viewport.ts`),
+  not `100vh`. When a phone keyboard opens, `100vh` stays the same and the
+  browser scrolls the board out of view; the visual viewport shrinks, so
+  the board shrinks with it and the guess box stays above the keyboard.
+  Chrome on Android also gets `interactive-widget=resizes-content` in the
+  viewport meta tag. Verified in an emulated browser by shrinking the window
+  to 390x500; assumed on real devices until the play test (PENDING).
+- The toolbar switches to its one-row form with a container query on the
+  board's width, not a media query on the screen. The deciding fact is
+  whether the toolbar fits beside the board, which also happens on short
+  laptop screens.
+- Rejected: letting the page scroll on phones. Scrolling while drawing
+  fights the canvas's touch handling, and a guesser cannot watch the board
+  and type at the same time.
+
+Checked at 10 sizes from 320x568 to 1920x1080: no page scroll, and the
+board, guess box and toolbar fully on screen (verified 2026-11-20 with a
+Playwright script; not yet in CI).
+
 ## 2026-11-20: Stroke batching every 50 ms
 
 The drawer paints each segment locally at once and sends points in batches

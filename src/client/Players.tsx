@@ -23,7 +23,15 @@ export function Players({ view, send }: Props) {
         return (
           <li
             key={p.id}
-            class={`player ${p.id === view.you ? "me" : ""} ${p.guessed ? "guessed" : ""} ${p.connected ? "" : "away"}`}
+            class={[
+              "player",
+              p.id === view.you && "me",
+              p.guessed && "guessed",
+              !p.connected && "away",
+              p.id === view.drawerId && view.phase !== "lobby" && "drawing",
+            ]
+              .filter(Boolean)
+              .join(" ")}
           >
             <Avatar avatar={p.avatar} size={36} />
             <div class="player-text">

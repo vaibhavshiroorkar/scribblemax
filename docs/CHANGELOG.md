@@ -7,6 +7,27 @@ Open work is in [PENDING](PENDING.md); reasons are in [DECISIONS](DECISIONS.md).
 
 Nothing yet.
 
+## 0.2.0 (2026-11-20): Mobile UI
+
+- Mobile layout: in a game the page is exactly one screen tall and never
+  scrolls. Top bar, players strip, board, then chat with the guess box at
+  the bottom.
+- The board shrinks to stay visible when the phone keyboard opens (sized
+  from the visible viewport, not 100vh).
+- Drawing tools fit one row whenever the board is narrow: a color button
+  that opens the palette, a size button that cycles sizes, icon tools.
+  Tapping the board closes the palette.
+- Landscape phones: board on the left at full height, players and chat on
+  the right.
+- Lobby on phones: players at the top, three settings per row, and the
+  Start button pinned to the bottom of the screen.
+- Hint blanks are drawn bars grouped by word, so long phrases wrap between
+  words and every letter is countable.
+- 44 px touch targets for tools and the kick button; no double-tap zoom on
+  controls; safe-area padding for notched phones.
+- Desktop: the board also fits the window height, so short laptop screens
+  no longer scroll during a game.
+
 ## 0.1.1 (2026-11-20): Scribblemax, live
 
 - Named Scribblemax (was the placeholder "Doodle Dash").

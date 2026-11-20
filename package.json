@@ -1,6 +1,6 @@
 {
   "name": "scribblemax",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "private": true,
   "description": "A draw-and-guess party game for friends, hosted free on Cloudflare Workers.",
   "type": "module",

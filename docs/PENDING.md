@@ -10,28 +10,26 @@ Unreleased section of [CHANGELOG](CHANGELOG.md) in the same commit.
       live at `skribblemax.<subdomain>.workers.dev`. Remove with
       `npx wrangler delete --name skribblemax` (cannot be undone).
 - [ ] **Play test with friends.** Note anything confusing, slow or unfair.
+      Include at least one iPhone and one Android phone, and type a guess on
+      each: the keyboard handling was only tested by shrinking an emulated
+      browser window, not with a real on-screen keyboard.
 
-## In progress
-
-- [ ] **Mobile UI pass** (asked 2026-11-20): whole game fits one phone screen
-      without page scrolling, guess box right under the board, compact
-      drawer toolbar, keyboard does not hide the board, landscape layout,
-      safe areas, 44 px touch targets, no zoom on input focus.
-
-## Next milestone: hardening (0.2.0)
+## Next milestone: hardening (0.3.0)
 
 - [ ] Measure the request count of one real game in the Cloudflare dashboard
       and replace the budget estimate in DECISIONS with the number.
 - [ ] Browser end-to-end test (Playwright, three contexts): create, join by
       link, draw, guess, late joiner sees the canvas, refresh mid-turn keeps the
-      seat. Run in CI.
+      seat. Include the layout check from the mobile pass: at 10 screen sizes
+      (320x568 to 1920x1080), no page scroll and the board, guess box and
+      toolbar fully on screen. Run in CI.
 - [ ] Worker-level tests with `@cloudflare/vitest-pool-workers`: alarm-driven
       turn end, state reload after eviction, room expiry.
 - [ ] Friendly "server busy, try after 00:00 UTC" message when the free-tier
       cap is hit, instead of a generic failure.
 - [ ] Per-IP rate limit on room creation (SECURITY: free-tier exhaustion).
 
-## Game features (0.3.0 and later)
+## Game features (0.4.0 and later)
 
 - [ ] Vote-kick (majority), alongside the host kick that exists now.
 - [ ] Sound effects (correct guess, tick in last 10 s), with a mute toggle.

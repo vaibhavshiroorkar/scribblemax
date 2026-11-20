@@ -6,6 +6,7 @@ import { Players } from "./Players";
 import { TopBar } from "./TopBar";
 import type { Profile } from "./identity";
 import { useRoom, type Status } from "./useRoom";
+import { useAppHeight } from "./viewport";
 
 const STATUS_TEXT: Partial<Record<Status, string>> = {
   connecting: "Connecting...",
@@ -21,6 +22,7 @@ const END_TEXT: Partial<Record<Status, string>> = {
 export function RoomScreen(props: { code: string; profile: Profile; goHome: () => void }) {
   const room = useRoom(props.code, props.profile);
   const { view, status, error, send } = room;
+  useAppHeight();
 
   const ended = END_TEXT[status];
   if (ended) {
@@ -38,7 +40,13 @@ export function RoomScreen(props: { code: string; profile: Profile; goHome: () =
 
   const banner = STATUS_TEXT[status];
   return (
-    <div class="room">
+    <div
+      class={[
+        "room",
+        view && view.phase !== "lobby" ? "in-game" : "in-lobby",
+        view && view.phase === "drawing" && view.drawerId === view.you ? "is-drawer" : "",
+      ].join(" ")}
+    >
       {banner && <div class="banner">{banner}</div>}
       {error && (
         <div class="toast" role="alert">

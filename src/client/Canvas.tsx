@@ -7,6 +7,7 @@
 // docs/DECISIONS.md) for no visible gain.
 import { useEffect, useRef, useState } from "preact/hooks";
 import { BRUSH_SIZES, CANVAS_HEIGHT, CANVAS_WIDTH, type DrawOp } from "../shared/protocol";
+import { BrushIcon, ClearIcon, EraserIcon, FillIcon, UndoIcon } from "./Icons";
 import { drawPolyline, PAPER, renderAll, renderOp } from "./render";
 import type { RoomHandle } from "./useRoom";
 
@@ -43,6 +44,8 @@ export function Canvas({ room, canDraw }: Props) {
   const [tool, setTool] = useState<Tool>("brush");
   const [color, setColor] = useState(PALETTE[0]!);
   const [size, setSize] = useState<number>(BRUSH_SIZES[1]);
+  /** Phones only: the palette is a popover behind the color button. */
+  const [paletteOpen, setPaletteOpen] = useState(false);
 
   const ctx = () => canvasRef.current?.getContext("2d", { willReadFrequently: true }) ?? null;
 
@@ -103,6 +106,7 @@ export function Canvas({ room, canDraw }: Props) {
   const onDown = (e: PointerEvent) => {
     const c = ctx();
     if (!canDraw || !c || e.button > 0) return;
+    setPaletteOpen(false); // tapping the board closes the color popover
     e.preventDefault();
     const [x, y] = toCanvas(e);
     const id = Math.random().toString(36).slice(2, 10);
@@ -172,7 +176,24 @@ export function Canvas({ room, canDraw }: Props) {
       />
       {canDraw && (
         <div class="toolbar" role="toolbar" aria-label="Drawing tools">
-          <div class="palette">
+          {/* Phones: one compact row. The color and size buttons replace the
+              full palette and size row, which CSS hides on narrow screens. */}
+          <button
+            class="tool color-btn"
+            aria-label="Choose color"
+            aria-expanded={paletteOpen}
+            onClick={() => setPaletteOpen((o) => !o)}
+          >
+            <span class="color-dot" style={{ background: tool === "eraser" ? PAPER : color }} />
+          </button>
+          <button
+            class="tool size-cycle"
+            aria-label={`Brush size ${size}, tap for next`}
+            onClick={() => setSize(nextSize(size))}
+          >
+            <SizeDot size={size} />
+          </button>
+          <div class={`palette ${paletteOpen ? "open" : ""}`}>
             {PALETTE.map((c) => (
               <button
                 key={c}
@@ -182,6 +203,7 @@ export function Canvas({ room, canDraw }: Props) {
                 onClick={() => {
                   setColor(c);
                   if (tool === "eraser") setTool("brush");
+                  setPaletteOpen(false);
                 }}
               />
             ))}
@@ -194,20 +216,31 @@ export function Canvas({ room, canDraw }: Props) {
                 aria-label={`Brush size ${s}`}
                 onClick={() => setSize(s)}
               >
-                <span style={{ width: `${Math.min(s, 28)}px`, height: `${Math.min(s, 28)}px` }} />
+                <SizeDot size={s} />
               </button>
             ))}
           </div>
           <div class="tools">
-            <ToolButton label="Brush" active={tool === "brush"} onClick={() => setTool("brush")} />
+            <ToolButton
+              label="Brush"
+              icon={<BrushIcon />}
+              active={tool === "brush"}
+              onClick={() => setTool("brush")}
+            />
             <ToolButton
               label="Eraser"
+              icon={<EraserIcon />}
               active={tool === "eraser"}
               onClick={() => setTool("eraser")}
             />
-            <ToolButton label="Fill" active={tool === "fill"} onClick={() => setTool("fill")} />
-            <ToolButton label="Undo" onClick={undo} />
-            <ToolButton label="Clear" onClick={clear} />
+            <ToolButton
+              label="Fill"
+              icon={<FillIcon />}
+              active={tool === "fill"}
+              onClick={() => setTool("fill")}
+            />
+            <ToolButton label="Undo" icon={<UndoIcon />} onClick={undo} />
+            <ToolButton label="Clear" icon={<ClearIcon />} onClick={clear} />
           </div>
         </div>
       )}
@@ -215,10 +248,32 @@ export function Canvas({ room, canDraw }: Props) {
   );
 }
 
-function ToolButton(props: { label: string; active?: boolean; onClick: () => void }) {
+/** The next brush size, wrapping from the largest back to the smallest. */
+function nextSize(size: number): number {
+  const sizes: readonly number[] = BRUSH_SIZES;
+  return sizes[(sizes.indexOf(size) + 1) % sizes.length]!;
+}
+
+function SizeDot({ size }: { size: number }) {
+  const d = `${Math.min(size, 26)}px`;
+  return <span class="size-dot" style={{ width: d, height: d }} />;
+}
+
+function ToolButton(props: {
+  label: string;
+  icon: preact.ComponentChildren;
+  active?: boolean;
+  onClick: () => void;
+}) {
   return (
-    <button class={`tool ${props.active ? "active" : ""}`} onClick={props.onClick}>
-      {props.label}
+    <button
+      class={`tool ${props.active ? "active" : ""}`}
+      aria-label={props.label}
+      aria-pressed={props.active}
+      title={props.label}
+      onClick={props.onClick}
+    >
+      {props.icon}
     </button>
   );
 }
