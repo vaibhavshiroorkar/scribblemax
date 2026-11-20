@@ -15,6 +15,8 @@ Nothing yet.
   owner, who gets the host role back on return.
 - A quick refresh no longer posts "stepped away" and "is back" in chat; the
   notice waits 5 seconds.
+- Voice: the speaking indicator for other players reads the connection's
+  own audio level; the Web Audio route missed about one time in six.
 - Word packs are one dropdown in the lobby: a summary line when closed
   ("General, Animals +1 more", 18+ badge when NSFW is on), a scrolling
   checklist when open. The grid of 17 packs took over the screen.

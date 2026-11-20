@@ -12,8 +12,15 @@ import type { RoomHandle } from "./useRoom";
 
 export type PeerLink = "connecting" | "connected" | "failed";
 
-/** Root-mean-square level above which a stream counts as speaking. */
+/** Root-mean-square level above which your own microphone counts as speaking. */
 const SPEAKING_LEVEL = 0.03;
+/**
+ * The same for other players, read from the connection's own statistics
+ * (inbound-rtp audioLevel, 0 to 1). Feeding a remote WebRTC stream into Web
+ * Audio sometimes yields silence in Chrome, which made the indicator miss
+ * about one time in six; the statistics do not have that problem.
+ */
+const REMOTE_SPEAKING_LEVEL = 0.02;
 const METER_EVERY_MS = 200;
 
 interface Peer {
@@ -22,7 +29,6 @@ interface Peer {
   initiator: boolean;
   /** ICE candidates that arrived before the remote description. */
   pending: RTCIceCandidateInit[];
-  level?: () => number;
 }
 
 export function useVoice(room: RoomHandle) {
@@ -116,7 +122,6 @@ export function useVoice(room: RoomHandle) {
         const remote = e.streams[0] ?? new MediaStream([e.track]);
         audio.srcObject = remote;
         audio.play().catch((err) => console.warn("remote voice could not autoplay", err));
-        peer.level = meter(remote);
       };
       pc.onconnectionstatechange = () => {
         const state = pc.connectionState;
@@ -199,16 +204,18 @@ export function useVoice(room: RoomHandle) {
   useEffect(() => {
     if (mode === "off") return;
     const id = setInterval(() => {
-      const now = new Set<string>();
-      if (you && modeRef.current === "on" && (localLevel.current?.() ?? 0) > SPEAKING_LEVEL) {
-        now.add(you);
-      }
-      for (const [peerId, p] of peers.current) {
-        if ((p.level?.() ?? 0) > SPEAKING_LEVEL) now.add(peerId);
-      }
-      setSpeaking((prev) =>
-        prev.size === now.size && [...now].every((x) => prev.has(x)) ? prev : now,
-      );
+      void (async () => {
+        const now = new Set<string>();
+        if (you && modeRef.current === "on" && (localLevel.current?.() ?? 0) > SPEAKING_LEVEL) {
+          now.add(you);
+        }
+        for (const [peerId, p] of peers.current) {
+          if ((await remoteLevel(p.pc)) > REMOTE_SPEAKING_LEVEL) now.add(peerId);
+        }
+        setSpeaking((prev) =>
+          prev.size === now.size && [...now].every((x) => prev.has(x)) ? prev : now,
+        );
+      })().catch((err) => console.warn("voice level check failed", err));
     }, METER_EVERY_MS);
     return () => clearInterval(id);
   }, [mode, you]);
@@ -297,3 +304,15 @@ export function useVoice(room: RoomHandle) {
 }
 
 export type VoiceHandle = ReturnType<typeof useVoice>;
+
+/** Loudness of the audio arriving on a connection, 0 to 1. */
+async function remoteLevel(pc: RTCPeerConnection): Promise<number> {
+  if (pc.connectionState !== "connected") return 0;
+  let level = 0;
+  (await pc.getStats()).forEach((report: { type: string; kind?: string; audioLevel?: number }) => {
+    if (report.type === "inbound-rtp" && report.kind === "audio") {
+      level = Math.max(level, report.audioLevel ?? 0);
+    }
+  });
+  return level;
+}
