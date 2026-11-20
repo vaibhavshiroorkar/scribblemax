@@ -16,6 +16,14 @@ Unreleased section of [CHANGELOG](CHANGELOG.md) in the same commit.
 
 ## In progress
 
+- [ ] **Avatar builder** (asked 2026-11-20): pick color, eyes, mouth and an
+      extra (hat, crown, glasses...) separately, plus a random button. Old
+      saved avatars keep working.
+- [ ] **Any color** (asked 2026-11-20): a custom color picker next to the
+      palette, remembering recent custom colors.
+- [ ] **New bucket icon** for the fill tool (asked 2026-11-20).
+- [ ] **Gap sweep** (asked 2026-11-20): review the whole app for missing
+      states, broken edges and rough spots; fix or list each one.
 - [ ] **iOS and Android pass** (asked 2026-11-20): no input zoom on iOS,
       autocorrect off in the guess box, no pull-to-refresh or bounce while
       drawing, instant reconnect when the phone wakes, dead-socket detection,
