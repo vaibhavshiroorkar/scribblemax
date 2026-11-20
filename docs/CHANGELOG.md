@@ -9,6 +9,8 @@ Open work is in [PENDING](PENDING.md); reasons are in [DECISIONS](DECISIONS.md).
 - Deployed to https://scribblemax.vaibhavjtgz.workers.dev; the 20-check smoke
   test passes against the live site.
 - Code on GitHub: vaibhavshiroorkar/scribblemax (private), CI on every push.
+- Lockfile regenerated so `npm ci` works on Linux (CI); CI actions moved to
+  checkout v7 and setup-node v7 (Node 24 runtime).
 - Smoke test explains a non-JSON answer (fresh deploy still propagating)
   instead of failing with a JSON parse error.
 

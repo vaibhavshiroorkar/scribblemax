@@ -75,3 +75,14 @@ board on phones. All passed every test. Caught by driving two real browsers
 (desktop and a 390 px phone) and reading the screenshots. Fix: lobby label,
 numbers in the body font, one box per hint character, and `align-content:
 start` on the stacked phone layout only (on desktop it would shrink the chat).
+
+**2026-11-20: first GitHub CI run failed on the lockfile.**
+`npm ci` on Linux rejected `package-lock.json`: two optional packages
+(`@emnapi/core`, `@emnapi/runtime`) that Vite's native bindings need on
+Linux were missing. The lock was made on Windows, where they are not needed,
+so the local lock check passed. `npm ci --os=linux` on Windows did not
+reproduce it either. Caught by the first CI run on GitHub. Cost: one red run.
+Fix: regenerated the lockfile from scratch (`rm -rf node_modules
+package-lock.json && npm install`), which records every platform's optional
+packages. If it recurs, regenerate the same way; a local Linux check needs
+Node inside WSL, which this machine does not have yet.
