@@ -11,6 +11,13 @@ Unreleased section of [CHANGELOG](CHANGELOG.md) in the same commit.
       `npx wrangler delete --name skribblemax` (cannot be undone).
 - [ ] **Play test with friends.** Note anything confusing, slow or unfair.
 
+## In progress
+
+- [ ] **Mobile UI pass** (asked 2026-11-20): whole game fits one phone screen
+      without page scrolling, guess box right under the board, compact
+      drawer toolbar, keyboard does not hide the board, landscape layout,
+      safe areas, 44 px touch targets, no zoom on input focus.
+
 ## Next milestone: hardening (0.2.0)
 
 - [ ] Measure the request count of one real game in the Cloudflare dashboard
