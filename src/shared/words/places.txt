@@ -29,3 +29,77 @@ swimming pool
 temple
 theater
 zoo
+amusement park
+aquarium
+arcade
+bowling alley
+bus stop
+cafe
+campsite
+canyon
+casino
+cemetery
+city
+classroom
+cinema
+clock tower
+construction site
+courtroom
+dentist office
+dungeon
+fire station
+gas station
+glacier
+golf course
+gym
+harbor
+hotel
+ice rink
+kitchen
+laboratory
+lake
+mall
+mansion
+market
+north pole
+ocean
+palace
+parking lot
+police station
+post office
+rainforest
+river
+rooftop
+sauna
+skate park
+ski resort
+space station
+stable
+subway
+swamp
+tennis court
+toll booth
+train station
+treehouse
+tunnel
+university
+bathroom
+bedroom
+attic
+basement
+balcony
+garden
+greenhouse
+mosque
+village
+factory
+Eiffel Tower
+Statue of Liberty
+Taj Mahal
+Great Wall
+Big Ben
+lighthouse
+pier
+car wash
+drive-in
+water park

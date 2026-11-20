@@ -1,0 +1,61 @@
+# Jobs
+actor
+artist
+astronaut
+baker
+barber
+builder
+butcher
+carpenter
+cashier
+chef
+clown
+coach
+dancer
+dentist
+detective
+doctor
+DJ
+electrician
+farmer
+firefighter
+fisherman
+florist
+gardener
+judge
+lawyer
+librarian
+lifeguard
+magician
+mail carrier
+mechanic
+miner
+musician
+nurse
+painter
+pharmacist
+photographer
+pilot
+plumber
+police officer
+programmer
+sailor
+scientist
+sculptor
+security guard
+singer
+soldier
+surgeon
+tailor
+taxi driver
+teacher
+vet
+waiter
+YouTuber
+zookeeper
+spy
+king
+queen
+news reporter
+delivery driver
+mime

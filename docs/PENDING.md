@@ -20,8 +20,6 @@ Unreleased section of [CHANGELOG](CHANGELOG.md) in the same commit.
       states, broken edges and rough spots; fix or list each one.
 - [ ] **Readable display font** (asked 2026-11-20): replace the handwritten
       face, which is hard to read in word choices and titles.
-- [ ] **Many more words** (asked 2026-11-20): grow every pack several times
-      over and add new themed packs.
 - [ ] **Color scheme demos** (asked 2026-11-20): a few palettes (and display
       fonts) shown side by side for the owner to pick; then apply the pick.
 - [ ] **iOS and Android pass** (asked 2026-11-20): no input zoom on iOS,

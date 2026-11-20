@@ -3,11 +3,21 @@
 // inline the file as a string at build time.
 import actions from "./words/actions.txt?raw";
 import animals from "./words/animals.txt?raw";
+import body from "./words/body.txt?raw";
+import clothing from "./words/clothing.txt?raw";
+import fantasy from "./words/fantasy.txt?raw";
 import food from "./words/food.txt?raw";
 import general from "./words/general.txt?raw";
+import india from "./words/india.txt?raw";
+import jobs from "./words/jobs.txt?raw";
+import music from "./words/music.txt?raw";
+import nature from "./words/nature.txt?raw";
 import nsfw from "./words/nsfw.txt?raw";
 import objects from "./words/objects.txt?raw";
+import party from "./words/party.txt?raw";
 import places from "./words/places.txt?raw";
+import sports from "./words/sports.txt?raw";
+import vehicles from "./words/vehicles.txt?raw";
 
 export const PACK_IDS = [
   "general",
@@ -16,6 +26,16 @@ export const PACK_IDS = [
   "objects",
   "places",
   "actions",
+  "sports",
+  "jobs",
+  "nature",
+  "fantasy",
+  "vehicles",
+  "clothing",
+  "music",
+  "body",
+  "party",
+  "india",
   "nsfw",
 ] as const;
 export type PackId = (typeof PACK_IDS)[number];
@@ -50,6 +70,16 @@ export const PACKS: Record<PackId, PackInfo> = {
   objects: { id: "objects", label: "Objects", adult: false, words: parsePack(objects) },
   places: { id: "places", label: "Places", adult: false, words: parsePack(places) },
   actions: { id: "actions", label: "Actions", adult: false, words: parsePack(actions) },
+  sports: { id: "sports", label: "Sports", adult: false, words: parsePack(sports) },
+  jobs: { id: "jobs", label: "Jobs", adult: false, words: parsePack(jobs) },
+  nature: { id: "nature", label: "Nature", adult: false, words: parsePack(nature) },
+  fantasy: { id: "fantasy", label: "Fantasy", adult: false, words: parsePack(fantasy) },
+  vehicles: { id: "vehicles", label: "Vehicles", adult: false, words: parsePack(vehicles) },
+  clothing: { id: "clothing", label: "Clothing", adult: false, words: parsePack(clothing) },
+  music: { id: "music", label: "Music", adult: false, words: parsePack(music) },
+  body: { id: "body", label: "Body", adult: false, words: parsePack(body) },
+  party: { id: "party", label: "Party & holidays", adult: false, words: parsePack(party) },
+  india: { id: "india", label: "India", adult: false, words: parsePack(india) },
   nsfw: { id: "nsfw", label: "NSFW", adult: true, words: parsePack(nsfw) },
 };
 

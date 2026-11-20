@@ -51,3 +51,103 @@ toast
 tomato
 waffle
 watermelon
+apple pie
+bagel
+baguette
+banana split
+biryani
+blueberry
+brownie
+bubble tea
+butter
+cabbage
+cake
+candy cane
+cauliflower
+cereal
+cheeseburger
+cheesecake
+chicken nuggets
+chips
+churros
+cinnamon roll
+corn dog
+cotton candy
+cucumber
+curry
+dosa
+dragon fruit
+eggplant
+fish and chips
+fortune cookie
+fried chicken
+fried egg
+fruit salad
+garlic
+ginger
+gummy bear
+ham
+honeycomb
+hot chocolate
+jalebi
+jam
+jelly
+kebab
+ketchup
+kiwi
+lasagna
+lettuce
+lime
+macaron
+mashed potato
+meatball
+melon
+milk
+muffin
+mustard
+nachos
+naan
+oatmeal
+olive
+onion ring
+orange juice
+pani puri
+papaya
+paratha
+pasta
+peach
+peanut
+peanut butter
+peas
+pepperoni
+pickle
+pie
+plum
+pomegranate
+popsicle
+porridge
+pudding
+radish
+raspberry
+ramen
+rice
+roti
+salt
+smoothie
+spinach
+spring roll
+steak
+sugar
+sweet potato
+tofu
+tortilla
+vada pav
+walnut
+wasabi
+whipped cream
+yogurt
+zucchini
+idli
+chai
+coconut water
+ice cream cone

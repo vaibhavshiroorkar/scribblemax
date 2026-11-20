@@ -1,0 +1,42 @@
+# Music
+accordion
+bagpipes
+banjo
+bass guitar
+bell
+cello
+choir
+concert
+conductor
+cymbals
+drum kit
+electric guitar
+flute
+gong
+guitar
+harmonica
+harp
+headphones
+karaoke
+maracas
+microphone
+music box
+orchestra
+piano
+record player
+saxophone
+sitar
+speaker
+tabla
+tambourine
+triangle
+trombone
+trumpet
+tuba
+ukulele
+violin
+xylophone
+metronome
+rock band
+dhol
+music note

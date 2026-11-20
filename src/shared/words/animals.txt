@@ -55,3 +55,101 @@ turtle
 walrus
 wolf
 worm
+anteater
+armadillo
+baboon
+badger
+beaver
+bison
+buffalo
+bull
+caterpillar
+chameleon
+cheetah
+chimpanzee
+chipmunk
+cobra
+cockroach
+crow
+dragonfly
+eel
+emu
+ferret
+firefly
+gazelle
+goldfish
+goose
+grasshopper
+guinea pig
+hamster
+hawk
+hammerhead shark
+hummingbird
+hyena
+iguana
+jaguar
+killer whale
+lamb
+leopard
+lizard
+llama
+lynx
+manatee
+meerkat
+mole
+moose
+mosquito
+moth
+mule
+narwhal
+orangutan
+ostrich
+otter
+panther
+pelican
+pigeon
+piranha
+platypus
+polar bear
+porcupine
+puffin
+puppy
+kitten
+rattlesnake
+reindeer
+robin
+rooster
+salmon
+seagull
+seal
+shrimp
+slug
+sparrow
+squid
+stingray
+stork
+swordfish
+tarantula
+termite
+toucan
+turkey
+vulture
+warthog
+wasp
+weasel
+woodpecker
+yak
+dachshund
+poodle
+bulldog
+red panda
+sea lion
+tortoise
+snow leopard
+koi fish
+hermit crab
+beetle
+centipede
+toad
+ox
+alpaca

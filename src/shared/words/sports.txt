@@ -1,0 +1,69 @@
+# Sports
+archery
+arm wrestling
+badminton
+baseball
+basketball
+boxing glove
+bowling
+canoeing
+cricket
+cricket bat
+curling
+darts
+discus
+diving board
+dodgeball
+fencing
+figure skating
+football
+golf
+gymnastics
+hammer throw
+high jump
+hockey
+horse racing
+hurdles
+ice hockey
+javelin
+judo
+kabaddi
+karate
+kayaking
+kite surfing
+long jump
+marathon
+mountain biking
+paragliding
+ping pong
+pole vault
+polo
+punching bag
+referee
+relay race
+rock climbing
+rugby
+running track
+sailing
+scuba diving
+shot put
+skateboarding
+skiing
+skydiving
+snooker
+snowboarding
+soccer ball
+sumo wrestling
+surfing
+tennis
+tug of war
+volleyball
+water polo
+weightlifting
+yoga mat
+goalkeeper
+penalty kick
+slam dunk
+home run
+finish line
+cheerleader

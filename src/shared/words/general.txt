@@ -116,3 +116,191 @@ whale
 windmill
 wizard
 zebra
+astronaut
+bandage
+barbecue
+beard
+bench
+binoculars
+blanket
+bone
+boomerang
+bow and arrow
+bowling ball
+brain
+brick
+bubble
+bunk bed
+cage
+cannon
+canoe
+cape
+carousel
+chain
+chandelier
+chimney
+circus tent
+cliff
+clown
+coat hanger
+cobweb
+comet
+cookie jar
+cowboy
+crib
+crystal ball
+dartboard
+desk
+diploma
+domino
+drawbridge
+dream catcher
+dumbbell
+dustpan
+eclipse
+escalator
+explosion
+eyebrow
+fairy
+ferris wheel
+fingerprint
+fire hydrant
+fireworks
+fishing rod
+footprint
+fountain
+frying pan
+garden hose
+genie
+gingerbread man
+globe
+gnome
+goggles
+graduation cap
+gravestone
+hairbrush
+hammock
+harp
+haunted house
+helmet
+hourglass
+ice cube
+jack in the box
+jigsaw puzzle
+juggler
+keyhole
+knight
+ladle
+lantern
+lasso
+lawn mower
+light switch
+lipstick
+magic wand
+magnifying glass
+mask
+maze
+medal
+megaphone
+meteor
+microscope
+mitten
+money
+mummy
+music note
+necktie
+ninja
+notebook
+oar
+origami
+paper plane
+passport
+peace sign
+pendulum
+piggy bank
+pinwheel
+pirate ship
+plunger
+postcard
+puddle
+puppet
+quicksand
+rain boots
+rake
+raft
+recycle bin
+rocking chair
+roller coaster
+rubber duck
+safety pin
+sailboat
+sandcastle
+satellite
+saw
+scarecrow
+scarf
+scooter
+seesaw
+shadow
+shield
+skeleton
+sled
+slide
+slingshot
+snow globe
+sombrero
+spaceship
+spatula
+spider web
+sponge
+spotlight
+sprinkler
+stamp
+stethoscope
+stopwatch
+stroller
+submarine
+sundial
+superhero
+swing
+syringe
+tadpole
+teapot
+teddy bear
+telescope
+thermometer
+thumbtack
+tiara
+tightrope
+toaster
+toolbox
+tooth
+toothpaste
+torch
+totem pole
+traffic light
+trampoline
+trapdoor
+treasure map
+tricycle
+trumpet
+tuxedo
+typewriter
+UFO
+unicycle
+vacuum
+vase
+violin
+wagon
+walkie talkie
+watering can
+weather vane
+wheelbarrow
+whistle
+wig
+wishbone
+witch
+wrecking ball
+yo-yo
+zipper
+zombie

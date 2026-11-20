@@ -20,6 +20,9 @@ Open work is in [PENDING](PENDING.md); reasons are in [DECISIONS](DECISIONS.md).
   turn waits 20 s, and a short-handed game waits 30 s before ending.
 - Anyone can take the room back to the lobby after a game.
 - Empty rooms are kept 30 min (was 10).
+- Words: about 370 grew to 1,613. Every pack is larger, and ten themed packs
+  are new: Sports, Jobs, Nature, Fantasy, Vehicles, Clothing, Music, Body,
+  Party & holidays, and India. New packs start off; General is on by default.
 
 ## 0.2.0 (2026-11-20): Mobile UI
 

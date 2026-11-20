@@ -1,0 +1,51 @@
+# Fantasy
+alien
+angel
+centaur
+cyclops
+dragon
+dwarf
+elf
+fairy
+genie
+ghost
+giant
+gnome
+goblin
+griffin
+magic carpet
+magic potion
+mermaid
+minotaur
+mummy
+ogre
+pegasus
+phoenix
+pixie
+sea monster
+skeleton
+sorcerer
+spell book
+superhero
+time machine
+troll
+unicorn
+vampire
+werewolf
+witch
+wizard hat
+zombie
+crystal ball
+haunted castle
+treasure chest
+flying broom
+invisibility cloak
+cyborg
+UFO
+kraken
+yeti
+bigfoot
+Loch Ness monster
+leprechaun
+tooth fairy
+Santa Claus

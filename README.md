@@ -57,7 +57,9 @@ Cost: $0 on the Workers Free plan. Limits and what happens when they run out:
    guesses in the chat. Faster guesses score more; the drawer scores when
    people get it.
 
-Word packs: General, Animals, Food, Objects, Places, Actions, and **NSFW (18+)**.
+Word packs (about 1,600 words): General, Animals, Food, Objects, Places,
+Actions, Sports, Jobs, Nature, Fantasy, Vehicles, Clothing, Music, Body,
+Party & holidays, India, and **NSFW (18+)**.
 NSFW is off by default, only the host can turn it on, and the join page shows
 an 18+ badge while it is on. **Custom words** are separate: the host types
 their own list and can choose to play with custom words only.

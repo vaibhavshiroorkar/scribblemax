@@ -1,0 +1,59 @@
+# Clothing
+apron
+bathrobe
+beanie
+belt
+beret
+boots
+bow tie
+bracelet
+cap
+cape
+cardigan
+cowboy hat
+crown
+dress
+earrings
+flip flops
+gloves
+hair clip
+handbag
+headband
+high heels
+hoodie
+jacket
+jeans
+kimono
+lab coat
+leggings
+mittens
+necklace
+pajamas
+overalls
+poncho
+raincoat
+ring
+saree
+sandals
+scarf
+shorts
+skirt
+slippers
+sneakers
+socks
+suit
+sunglasses
+sweater
+swimsuit
+t-shirt
+tie
+top hat
+turban
+tutu
+uniform
+vest
+watch
+wedding dress
+wig
+kurta
+lehenga

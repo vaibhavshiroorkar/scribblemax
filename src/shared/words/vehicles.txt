@@ -1,0 +1,52 @@
+# Vehicles
+ambulance
+bicycle
+blimp
+bulldozer
+bus
+cable car
+camper van
+canoe
+car
+cement mixer
+crane
+cruise ship
+double decker bus
+dump truck
+fire truck
+forklift
+glider
+go kart
+golf cart
+helicopter
+hot air balloon
+jeep
+jet ski
+limousine
+monster truck
+motorcycle
+moped
+police car
+race car
+raft
+rickshaw
+rocket
+sailboat
+scooter
+segway
+skateboard
+sled
+snowmobile
+space shuttle
+speedboat
+steam train
+submarine
+tank
+taxi
+tow truck
+tractor
+tram
+truck
+unicycle
+van
+yacht

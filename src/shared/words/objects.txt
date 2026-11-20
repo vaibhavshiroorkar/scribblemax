@@ -50,3 +50,112 @@ toilet
 toothbrush
 wallet
 watch
+air conditioner
+apron
+armchair
+axe
+bathtub
+bookshelf
+bottle opener
+cabinet
+carpet
+ceiling fan
+charger
+chopsticks
+clipboard
+closet
+clothespin
+coat rack
+cooler
+cork
+crowbar
+cushion
+cutting board
+desk lamp
+dishwasher
+doormat
+drawer
+drill
+dryer
+duct tape
+dustbin
+earbuds
+easel
+extension cord
+eraser
+faucet
+file folder
+fire extinguisher
+flower pot
+picture frame
+freezer
+funnel
+glue stick
+grater
+hair dryer
+highlighter
+hook
+hot water bottle
+ice tray
+ironing board
+joystick
+keychain
+knife
+laundry basket
+lunchbox
+marker
+matchstick
+measuring tape
+microwave
+mouse trap
+nail clipper
+napkin
+oven
+padlock
+pan
+pencil sharpener
+perfume
+pliers
+printer
+push pin
+quilt
+razor
+rolling pin
+rubber band
+salt shaker
+sandpaper
+weighing scale
+screwdriver
+shampoo
+shower
+sink
+smartphone
+smoke detector
+power socket
+speaker
+spray bottle
+staircase
+stool
+stove
+straw
+sunscreen
+table
+tablet
+tape
+thermos
+tissue box
+toilet paper
+tongs
+towel
+trash can
+tripod
+tweezers
+USB stick
+wardrobe
+washing machine
+water bottle
+webcam
+wheelchair
+whiteboard
+window
+wrench
