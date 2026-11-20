@@ -10,6 +10,16 @@ Unreleased section of [CHANGELOG](CHANGELOG.md) in the same commit.
       each: the keyboard handling was only tested by shrinking an emulated
       browser window, not with a real on-screen keyboard.
 
+## In progress
+
+- [ ] **Bigger drawing area** (asked 2026-11-20): measure the board at common
+      screen sizes, then rearrange the layout to give it more room.
+- [ ] **Speak your guess** (asked 2026-11-20): mic button in the guess box,
+      using the browser's speech recognition where it exists.
+- [ ] **Voice chat** (asked 2026-11-20): WebRTC between players, signalling
+      over the room socket, STUN for discovery, Cloudflare TURN as relay
+      once the owner creates a TURN key. Opt-in, with mute.
+
 ## Next milestone: hardening (0.4.0)
 
 - [ ] Measure the request count of one real game in the Cloudflare dashboard
