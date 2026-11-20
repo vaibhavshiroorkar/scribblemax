@@ -119,8 +119,15 @@ never reaches a guesser early. It runs in CI. A Playwright test with three
 browsers is still planned (PENDING). The smoke test was mutation-tested:
 leaking the word on purpose made it fail (verified, 2026-11-20).
 
-## 2026-11-20: Working name "Doodle Dash"
+## 2026-11-20: Name: Skribblemax (for now)
 
-The user will choose the final name. The name appears in `package.json`,
-`wrangler.jsonc` (which sets the workers.dev URL), `index.html`, the `Logo`
-component and the invite share text. Renaming is listed in PENDING.
+Built as "Doodle Dash" (placeholder), renamed to **Skribblemax** at the
+owner's request the same day, as the name for now. The name lives in
+`package.json`, `wrangler.jsonc` (which sets the workers.dev URL, so a rename
+after deploy changes the link friends use), `index.html`, `Logo` in
+`src/client/App.tsx`, the share text in `src/client/Lobby.tsx` and the README.
+Browser storage keys use the prefix `skm.`.
+
+The name echoes skribbl.io, an existing game in the same genre. The game's
+look, art and code are its own. Fine for a game among friends; before
+promoting it publicly, pick a name that cannot be mistaken for theirs.

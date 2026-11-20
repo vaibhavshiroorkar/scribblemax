@@ -1,6 +1,6 @@
 # Security
 
-Doodle Dash runs a public service and accepts untrusted input from every
+Skribblemax runs a public service and accepts untrusted input from every
 player. This page lists what is worth protecting, each threat, its guard and
 its status. Review it whenever an input path or a dependency changes.
 

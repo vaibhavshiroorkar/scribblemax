@@ -5,7 +5,7 @@ Open work is in [PENDING](PENDING.md); reasons are in [DECISIONS](DECISIONS.md).
 
 ## Unreleased
 
-Nothing yet.
+- Renamed from the placeholder "Doodle Dash" to Skribblemax.
 
 ## 0.1.0 (2026-11-20): Base game
 

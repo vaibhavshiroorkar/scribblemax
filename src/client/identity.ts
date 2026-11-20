@@ -12,7 +12,7 @@ export interface Profile {
   avatar: Avatar;
 }
 
-const PROFILE_KEY = "dd.profile";
+const PROFILE_KEY = "skm.profile";
 
 export function loadProfile(): Profile | null {
   const raw = read(localStorage, PROFILE_KEY);
@@ -39,7 +39,7 @@ export function randomAvatar(): Avatar {
 
 /** The secret seat token for `code` in this tab, created on first use. */
 export function seatToken(code: string): string {
-  const key = `dd.seat.${code}`;
+  const key = `skm.seat.${code}`;
   const existing = read(sessionStorage, key);
   if (existing) return existing;
   const token = crypto.randomUUID();
@@ -49,11 +49,11 @@ export function seatToken(code: string): string {
 
 /** Whether this tab already passed the join screen for `code`. */
 export function hasEntered(code: string): boolean {
-  return read(sessionStorage, `dd.entered.${code}`) === "1";
+  return read(sessionStorage, `skm.entered.${code}`) === "1";
 }
 
 export function markEntered(code: string): void {
-  write(sessionStorage, `dd.entered.${code}`, "1");
+  write(sessionStorage, `skm.entered.${code}`, "1");
 }
 
 function read(store: Storage, key: string): string | null {

@@ -161,7 +161,8 @@ function RoomRoute({ code, goHome }: { code: string; goHome: () => void }) {
 export function Logo() {
   return (
     <h1 class="logo">
-      <span>Doodle</span> <span>Dash</span>
+      <span>Skribble</span>
+      <span>max</span>
     </h1>
   );
 }

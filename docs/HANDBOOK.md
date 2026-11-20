@@ -1,6 +1,6 @@
 # Handbook
 
-The entry point for working on Doodle Dash. Each topic has one home; this page
+The entry point for working on Skribblemax. Each topic has one home; this page
 links to it.
 
 | Question                                                       | Where                           |

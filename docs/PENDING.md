@@ -5,10 +5,9 @@ Unreleased section of [CHANGELOG](CHANGELOG.md) in the same commit.
 
 ## Needs the owner
 
-- [ ] **Pick the final name.** Then rename in `package.json`, `wrangler.jsonc`
-      (changes the workers.dev URL), `index.html` title, `Logo` in
-      `src/client/App.tsx`, the share text in `src/client/Lobby.tsx`, the README
-      and the folder.
+- [ ] **Final name before going public.** "Skribblemax" is the name for now;
+      see DECISIONS for where it lives and why to revisit it before promoting
+      the game beyond friends.
 - [ ] **First deploy.** Run `npx wrangler login` (interactive, opens a
       browser), then `npm run deploy`. Then `npm run smoke -- <url>` against the
       live site.

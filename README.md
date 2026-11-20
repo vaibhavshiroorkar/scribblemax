@@ -1,11 +1,11 @@
-# Doodle Dash
+# Skribblemax
 
 A draw-and-guess party game for friends. One player draws a word, everyone
 else races to guess it in the chat. Create a room, send the link, play from
 any phone or laptop. Hosted free on Cloudflare Workers.
 
-"Doodle Dash" is a working name. Renaming takes one pass; see
-[docs/PENDING.md](docs/PENDING.md).
+"Skribblemax" is the name for now. Where the name lives, in case it changes:
+[docs/DECISIONS.md](docs/DECISIONS.md#2026-11-20-name-skribblemax-for-now).
 
 ## Run it
 
@@ -43,8 +43,8 @@ npx wrangler login     # once, opens a browser
 npm run deploy
 ```
 
-Wrangler prints the public URL, `https://doodle-dash.<your-subdomain>.workers.dev`.
-Check the live site with `npm run smoke -- https://doodle-dash.<your-subdomain>.workers.dev`.
+Wrangler prints the public URL, `https://skribblemax.<your-subdomain>.workers.dev`.
+Check the live site with `npm run smoke -- https://skribblemax.<your-subdomain>.workers.dev`.
 Cost: $0 on the Workers Free plan. Limits and what happens when they run out:
 [docs/DECISIONS.md](docs/DECISIONS.md#2026-11-20-host-on-cloudflare-workers--durable-objects).
 
