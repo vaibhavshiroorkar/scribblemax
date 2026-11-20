@@ -1,0 +1,43 @@
+{
+  "name": "doodle-dash",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A draw-and-guess party game for friends, hosted free on Cloudflare Workers.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "deploy": "npm run build && wrangler deploy",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "smoke": "node scripts/smoke.mjs",
+    "typecheck": "tsc -p tsconfig.client.json && tsc -p tsconfig.worker.json",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "cf-typegen": "wrangler types src/worker/worker-configuration.d.ts",
+    "smoke:local": "node scripts/smoke-local.mjs",
+    "ci": "bash scripts/ci_local.sh"
+  },
+  "dependencies": {
+    "preact": "^10.29.8",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^1.70.1",
+    "@eslint/js": "^10.0.1",
+    "@preact/preset-vite": "^2.10.6",
+    "eslint": "^10.15.0",
+    "globals": "^17.14.0",
+    "prettier": "^3.10.1",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.73.0",
+    "vite": "^8.3.8",
+    "vitest": "^4.1.12",
+    "wrangler": "^4.165.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

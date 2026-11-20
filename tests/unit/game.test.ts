@@ -1,0 +1,299 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import {
+  CHOOSE_SECONDS,
+  EMPTY_ROOM_TTL_MS,
+  GameError,
+  RECONNECT_GRACE_MS,
+  TURN_END_SECONDS,
+  chat,
+  chooseWord,
+  createGame,
+  disconnect,
+  drawerPoints,
+  guesserPoints,
+  hintMask,
+  hintSchedule,
+  isCloseGuess,
+  isCorrectGuess,
+  join,
+  kick,
+  knowerIds,
+  nextDeadline,
+  playAgain,
+  startGame,
+  tick,
+  updateSettings,
+  viewFor,
+  type GameState,
+} from "../../src/shared/game";
+
+const T0 = 1_000_000;
+const rng0 = () => 0; // always picks the first option
+const avatar = { color: 0, face: 0 };
+
+function setup(names = ["Ana", "Ben", "Cy"]) {
+  const s = createGame("ABC123", T0);
+  let n = 0;
+  const ids = names.map(
+    (name) =>
+      join(s, { token: `token-${name}-xxxxxxxxxx`, name, avatar }, T0, () => `p${++n}`).playerId,
+  );
+  return { s, ids };
+}
+
+/** Start a game and have the first drawer pick a word. */
+function startDrawing(s: GameState, host: string) {
+  startGame(s, host, T0, rng0);
+  chooseWord(s, s.drawerId!, 0, T0);
+  return s.word!;
+}
+
+describe("joining", () => {
+  it("makes the first player host and seats players in order", () => {
+    const { s, ids } = setup();
+    expect(s.hostId).toBe(ids[0]);
+    expect(s.players.map((p) => p.name)).toEqual(["Ana", "Ben", "Cy"]);
+  });
+
+  it("gives a reconnecting token its old seat and score", () => {
+    const { s, ids } = setup();
+    s.players[1]!.score = 120;
+    disconnect(s, ids[1]!, T0, rng0);
+    const again = join(
+      s,
+      { token: "token-Ben-xxxxxxxxxx", name: "Ben", avatar },
+      T0 + 5,
+      () => "new",
+    );
+    expect(again.playerId).toBe(ids[1]);
+    expect(s.players).toHaveLength(3);
+    expect(s.players[1]!.score).toBe(120);
+  });
+
+  it("refuses players beyond maxPlayers", () => {
+    const { s, ids } = setup(["A", "B"]);
+    updateSettings(s, ids[0]!, { maxPlayers: 2 });
+    expect(() =>
+      join(s, { token: "token-C-xxxxxxxxxxxx", name: "C", avatar }, T0, () => "p9"),
+    ).toThrow(GameError);
+  });
+
+  it("moves host to the next connected player when the host leaves", () => {
+    const { s, ids } = setup();
+    disconnect(s, ids[0]!, T0, rng0);
+    expect(s.hostId).toBe(ids[1]);
+  });
+});
+
+describe("settings and start", () => {
+  it("only lets the host change settings", () => {
+    const { s, ids } = setup();
+    expect(() => updateSettings(s, ids[1]!, { rounds: 5 })).toThrow("Only the host");
+    updateSettings(s, ids[0]!, { rounds: 5 });
+    expect(s.settings.rounds).toBe(5);
+  });
+
+  it("never lowers maxPlayers below the players already seated", () => {
+    const { s, ids } = setup();
+    updateSettings(s, ids[0]!, { maxPlayers: 2 });
+    expect(s.settings.maxPlayers).toBe(3);
+  });
+
+  it("needs two connected players", () => {
+    const { s, ids } = setup(["Solo"]);
+    expect(() => startGame(s, ids[0]!, T0, rng0)).toThrow("at least 2");
+  });
+
+  it("refuses to start with too few words and says why", () => {
+    const { s, ids } = setup();
+    updateSettings(s, ids[0]!, { customOnly: true, customWordsText: "cat, dog" });
+    expect(() => startGame(s, ids[0]!, T0, rng0)).toThrow(/Only 2 words/);
+  });
+
+  it("plays custom words only when customOnly is set", () => {
+    const { s, ids } = setup();
+    const custom = Array.from({ length: 10 }, (_, i) => `custom${i}`).join(",");
+    updateSettings(s, ids[0]!, { customOnly: true, customWordsText: custom });
+    startGame(s, ids[0]!, T0, Math.random);
+    for (const w of s.wordChoices) expect(w).toMatch(/^custom\d$/);
+  });
+
+  it("starts round 1 with the first player choosing from 3 words", () => {
+    const { s, ids } = setup();
+    const fx = startGame(s, ids[0]!, T0, rng0);
+    expect(s.phase).toBe("choosing");
+    expect(s.round).toBe(1);
+    expect(s.drawerId).toBe(ids[0]);
+    expect(s.wordChoices).toHaveLength(3);
+    expect(fx.clearCanvas).toBe(true);
+  });
+});
+
+describe("a turn", () => {
+  let s: GameState;
+  let ids: string[];
+  let word: string;
+  beforeEach(() => {
+    ({ s, ids } = setup());
+    word = startDrawing(s, ids[0]!);
+  });
+
+  it("only the drawer may choose", () => {
+    const { s: s2, ids: ids2 } = setup();
+    startGame(s2, ids2[0]!, T0, rng0);
+    expect(() => chooseWord(s2, ids2[1]!, 0, T0)).toThrow("Only the drawer");
+  });
+
+  it("hides the word from guessers but shows it to the drawer", () => {
+    expect(viewFor(s, ids[0]!, T0).word).toBe(word);
+    const guesserView = viewFor(s, ids[1]!, T0);
+    expect(guesserView.word).toBeNull();
+    expect(guesserView.hint).toBe(hintMask(word, []));
+    expect(JSON.stringify(guesserView)).not.toContain(`"${word}"`);
+  });
+
+  it("scores a correct guess and announces it without revealing the word", () => {
+    const fx = chat(s, ids[1]!, word.toUpperCase(), T0);
+    expect(s.players[1]!.score).toBe(300);
+    expect(fx.chat).toHaveLength(1);
+    expect(fx.chat[0]!.line.kind).toBe("correct");
+    expect(fx.chat[0]!.line.text).not.toContain(word);
+  });
+
+  it("sends chat from a player who knows the word only to other knowers", () => {
+    chat(s, ids[1]!, word, T0);
+    const fx = chat(s, ids[1]!, "so easy", T0);
+    expect(fx.chat[0]!.to).toBe("knowers");
+    expect(knowerIds(s)).toEqual(new Set([ids[0], ids[1]]));
+  });
+
+  it("ends early when everyone guessed, and pays the drawer", () => {
+    chat(s, ids[1]!, word, T0);
+    chat(s, ids[2]!, word, T0 + 40_000);
+    expect(s.phase).toBe("turnEnd");
+    expect(s.turnEndReason).toBe("allGuessed");
+    expect(s.turnPoints![ids[0]!]).toBe(200);
+    expect(viewFor(s, ids[2]!, T0).word).toBe(word);
+  });
+
+  it("ends on time, then moves to the next drawer", () => {
+    const end = s.phaseEndsAt!;
+    tick(s, end, rng0);
+    expect(s.phase).toBe("turnEnd");
+    expect(s.turnEndReason).toBe("time");
+    tick(s, end + TURN_END_SECONDS * 1000, rng0);
+    expect(s.phase).toBe("choosing");
+    expect(s.drawerId).toBe(ids[1]);
+  });
+
+  it("ends the turn when the drawer leaves", () => {
+    disconnect(s, ids[0]!, T0, rng0);
+    expect(s.phase).toBe("turnEnd");
+    expect(s.turnEndReason).toBe("drawerLeft");
+  });
+
+  it("reveals letters over time but never the whole word", () => {
+    for (const t of [...s.hintTimes]) tick(s, t, Math.random);
+    const hidden = [...hintMask(word, s.revealed)].filter((c) => c === "_").length;
+    expect(hidden).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe("timeouts", () => {
+  it("auto-picks a word when the drawer does not choose in time", () => {
+    const { s, ids } = setup();
+    startGame(s, ids[0]!, T0, rng0);
+    tick(s, T0 + CHOOSE_SECONDS * 1000, rng0);
+    expect(s.phase).toBe("drawing");
+    expect(s.word).not.toBeNull();
+  });
+
+  it("removes a disconnected player after the grace period", () => {
+    const { s, ids } = setup();
+    disconnect(s, ids[2]!, T0, rng0);
+    expect(nextDeadline(s)).toBe(T0 + RECONNECT_GRACE_MS);
+    tick(s, T0 + RECONNECT_GRACE_MS, rng0);
+    expect(s.players.map((p) => p.id)).not.toContain(ids[2]);
+  });
+
+  it("flags an empty room for deletion after the TTL", () => {
+    const { s, ids } = setup(["A", "B"]);
+    for (const id of ids) disconnect(s, id, T0, rng0);
+    expect(tick(s, T0 + EMPTY_ROOM_TTL_MS - 1, rng0).expired).toBe(false);
+    expect(tick(s, T0 + EMPTY_ROOM_TTL_MS, rng0).expired).toBe(true);
+  });
+});
+
+describe("full game", () => {
+  it("runs every turn of every round, then returns to the lobby on play again", () => {
+    const { s, ids } = setup();
+    updateSettings(s, ids[0]!, { rounds: 2 });
+    startGame(s, ids[0]!, T0, rng0);
+    const drawers: string[] = [];
+    while (s.phase !== "gameOver") {
+      if (s.phase === "choosing") drawers.push(s.drawerId!);
+      tick(s, s.phaseEndsAt!, rng0);
+    }
+    expect(drawers).toEqual([...ids, ...ids]);
+    playAgain(s, ids[0]!);
+    expect(s.phase).toBe("lobby");
+    expect(s.players.every((p) => p.score === 0)).toBe(true);
+  });
+
+  it("ends the game when fewer than two players remain", () => {
+    const { s, ids } = setup(["A", "B"]);
+    startGame(s, ids[0]!, T0, rng0);
+    disconnect(s, ids[1]!, T0, rng0);
+    expect(s.phase).toBe("gameOver");
+  });
+
+  it("lets the host kick a player", () => {
+    const { s, ids } = setup();
+    kick(s, ids[0]!, ids[2]!, T0, rng0);
+    expect(s.players).toHaveLength(2);
+    expect(() => kick(s, ids[1]!, ids[0]!, T0, rng0)).toThrow("Only the host");
+  });
+});
+
+describe("guess matching", () => {
+  it.each([
+    ["Ice Cream", "ice cream"],
+    ["ice-cream", "ice cream"],
+    ["  ICE   cream ", "ice cream"],
+    ["cafe", "café"],
+  ])("%j matches %j", (guess, word) => {
+    expect(isCorrectGuess(guess, word)).toBe(true);
+  });
+
+  it("spots guesses one letter off", () => {
+    expect(isCloseGuess("pengiun", "penguin")).toBe(false); // a swap is two edits
+    expect(isCloseGuess("penguim", "penguin")).toBe(true);
+    expect(isCloseGuess("penguin", "penguin")).toBe(false);
+    expect(isCloseGuess("ox", "ax")).toBe(false); // too short to hint
+  });
+});
+
+describe("scoring and hints", () => {
+  it("pays 300 for an instant guess and 50 at the buzzer", () => {
+    expect(guesserPoints(0, 80_000, 80)).toBe(300);
+    expect(guesserPoints(80_000, 80_000, 80)).toBe(50);
+    expect(guesserPoints(40_000, 80_000, 80)).toBe(175);
+  });
+
+  it("pays the drawer by the share who guessed", () => {
+    expect(drawerPoints(0, 4)).toBe(0);
+    expect(drawerPoints(2, 4)).toBe(100);
+    expect(drawerPoints(4, 4)).toBe(200);
+  });
+
+  it("masks letters but keeps spaces and punctuation", () => {
+    expect(hintMask("ice cream", [])).toBe("___ _____");
+    expect(hintMask("ice cream", [0])).toBe("i__ _____");
+  });
+
+  it("gives short words fewer hints", () => {
+    expect(hintSchedule("ox", 0, 80)).toHaveLength(0);
+    expect(hintSchedule("cat", 0, 80)).toHaveLength(1);
+    expect(hintSchedule("ice cream", 0, 80)).toEqual([20_000, 40_000, 60_000]);
+  });
+});

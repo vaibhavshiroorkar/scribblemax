@@ -1,0 +1,207 @@
+// The pre-game screen: invite link, settings (host edits, others watch),
+// word packs and the start button.
+import { useEffect, useState } from "preact/hooks";
+import { LIMITS, type ClientMessage, type RoomView, type SettingsPatch } from "../shared/protocol";
+import { MIN_WORDS_TO_START, PACKS, PACK_IDS, type PackId } from "../shared/words";
+import { inviteUrl } from "./api";
+
+interface Props {
+  view: RoomView;
+  send: (m: ClientMessage) => void;
+}
+
+const range = (min: number, max: number, step = 1) =>
+  Array.from({ length: Math.floor((max - min) / step) + 1 }, (_, i) => min + i * step);
+
+const DRAW_TIMES = [30, 45, 60, 80, 100, 120, 150, 180, 240];
+
+export function Lobby({ view, send }: Props) {
+  const isHost = view.you === view.hostId;
+  const st = view.settings;
+  const patch = (p: SettingsPatch) => send({ t: "settings", patch: p });
+  const connected = view.players.filter((p) => p.connected).length;
+
+  // Word count shown to the host before they press start, using the same
+  // rule as the server (packs unless "custom only", plus custom words).
+  const packWords = st.customOnly ? 0 : st.packs.reduce((n, id) => n + PACKS[id].words.length, 0);
+  const totalWords = packWords + st.customWordCount;
+
+  const togglePack = (id: PackId, on: boolean) =>
+    patch({ packs: on ? [...st.packs, id] : st.packs.filter((p) => p !== id) });
+
+  return (
+    <div class="lobby">
+      <InviteCard code={view.code} />
+
+      <section class="card settings" aria-label="Game settings">
+        <h2>Settings {!isHost && <small>(the host picks these)</small>}</h2>
+        <div class="settings-grid">
+          <label>
+            Rounds
+            <select
+              disabled={!isHost}
+              value={st.rounds}
+              onChange={(e) => patch({ rounds: Number(e.currentTarget.value) })}
+            >
+              {range(LIMITS.rounds.min, LIMITS.rounds.max).map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Draw time
+            <select
+              disabled={!isHost}
+              value={st.drawTime}
+              onChange={(e) => patch({ drawTime: Number(e.currentTarget.value) })}
+            >
+              {DRAW_TIMES.map((n) => (
+                <option key={n} value={n}>
+                  {n} s
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Max players
+            <select
+              disabled={!isHost}
+              value={st.maxPlayers}
+              onChange={(e) => patch({ maxPlayers: Number(e.currentTarget.value) })}
+            >
+              {range(
+                Math.max(LIMITS.maxPlayers.min, view.players.length),
+                LIMITS.maxPlayers.max,
+              ).map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        <h3>Word packs</h3>
+        <div class={`packs ${st.customOnly ? "muted" : ""}`}>
+          {PACK_IDS.map((id) => {
+            const pack = PACKS[id];
+            return (
+              <label key={id} class={`pack ${pack.adult ? "adult" : ""}`}>
+                <input
+                  type="checkbox"
+                  disabled={!isHost || st.customOnly}
+                  checked={st.packs.includes(id)}
+                  onChange={(e) => togglePack(id, e.currentTarget.checked)}
+                />
+                <span>
+                  {pack.label}
+                  {pack.adult && <span class="badge-18">18+</span>}
+                </span>
+                <small>{pack.words.length}</small>
+              </label>
+            );
+          })}
+        </div>
+
+        <h3>Custom words</h3>
+        {isHost ? (
+          <CustomWords view={view} patch={patch} />
+        ) : (
+          <p class="hint-text">
+            {st.customWordCount > 0
+              ? `${st.customWordCount} custom words${st.customOnly ? " (custom only)" : ""}.`
+              : "None added."}
+          </p>
+        )}
+      </section>
+
+      <div class="start-row">
+        <p class="hint-text">
+          {totalWords} words in play.{" "}
+          {totalWords < MIN_WORDS_TO_START && <b>Need at least {MIN_WORDS_TO_START}.</b>}
+          {connected < 2 && " Waiting for at least one more player."}
+        </p>
+        {isHost ? (
+          <button
+            class="btn primary big"
+            disabled={connected < 2 || totalWords < MIN_WORDS_TO_START}
+            onClick={() => send({ t: "start" })}
+          >
+            Start game
+          </button>
+        ) : (
+          <p class="waiting">Waiting for the host to start...</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function CustomWords({ view, patch }: { view: RoomView; patch: (p: SettingsPatch) => void }) {
+  const st = view.settings;
+  // Local draft, sent on blur: one settings message per edit, not per keystroke.
+  const [draft, setDraft] = useState(st.customWordsText ?? "");
+  useEffect(() => setDraft(st.customWordsText ?? ""), [st.customWordsText]);
+  return (
+    <div class="custom-words">
+      <textarea
+        rows={3}
+        placeholder="Comma or new-line separated, e.g. our dog Bruno, Goa trip, Dad's moustache"
+        value={draft}
+        onInput={(e) => setDraft(e.currentTarget.value)}
+        onBlur={() => draft !== (st.customWordsText ?? "") && patch({ customWordsText: draft })}
+      />
+      <label class="inline">
+        <input
+          type="checkbox"
+          checked={st.customOnly}
+          onChange={(e) => patch({ customOnly: e.currentTarget.checked })}
+        />
+        Use custom words only ({st.customWordCount} saved)
+      </label>
+    </div>
+  );
+}
+
+function InviteCard({ code }: { code: string }) {
+  const [copied, setCopied] = useState(false);
+  const url = inviteUrl(code);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch (err) {
+      // Clipboard needs HTTPS or localhost; on a LAN IP the user copies by hand.
+      console.warn("clipboard write failed", err);
+      window.prompt("Copy this invite link:", url);
+    }
+  };
+  const share = () => navigator.share?.({ title: "Doodle Dash", text: "Join my game!", url });
+  return (
+    <section class="card invite" aria-label="Invite friends">
+      <h2>Invite friends</h2>
+      <p class="code">
+        Room code <b>{code}</b>
+      </p>
+      <div class="invite-row">
+        <input
+          readOnly
+          value={url}
+          onFocus={(e) => e.currentTarget.select()}
+          aria-label="Invite link"
+        />
+        <button class="btn" onClick={copy}>
+          {copied ? "Copied" : "Copy link"}
+        </button>
+        {"share" in navigator && (
+          <button class="btn" onClick={share}>
+            Share
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}

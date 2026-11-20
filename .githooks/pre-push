@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Block a push unless the local CI run passes. Enable once per clone with:
+#   git config core.hooksPath .githooks
+exec bash scripts/ci_local.sh

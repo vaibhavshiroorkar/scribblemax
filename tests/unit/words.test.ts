@@ -1,0 +1,75 @@
+import { describe, expect, it } from "vitest";
+import { clientMessageSchema } from "../../src/shared/protocol";
+import {
+  CUSTOM_WORDS_MAX_COUNT,
+  MIN_WORDS_TO_START,
+  PACKS,
+  PACK_IDS,
+  buildWordPool,
+  parseCustomWords,
+  parsePack,
+} from "../../src/shared/words";
+
+describe("word packs", () => {
+  it.each(PACK_IDS)("pack %s has enough unique words to play alone", (id) => {
+    const words = PACKS[id].words;
+    expect(words.length).toBeGreaterThanOrEqual(MIN_WORDS_TO_START);
+    expect(new Set(words.map((w) => w.toLowerCase())).size).toBe(words.length);
+    for (const w of words) expect(w).toBe(w.trim());
+  });
+
+  it("marks only the NSFW pack as adult", () => {
+    expect(PACK_IDS.filter((id) => PACKS[id].adult)).toEqual(["nsfw"]);
+  });
+
+  it("skips comments and blank lines", () => {
+    expect(parsePack("# title\n\ncat\n  dog  \n# note\n")).toEqual(["cat", "dog"]);
+  });
+});
+
+describe("custom words", () => {
+  it("splits on commas and new lines, trims and dedupes", () => {
+    expect(parseCustomWords("Cat, dog\n  hot   dog ,cat,,")).toEqual(["Cat", "dog", "hot dog"]);
+  });
+
+  it("drops words longer than 30 characters and caps the count", () => {
+    expect(parseCustomWords("x".repeat(31))).toEqual([]);
+    const many = Array.from({ length: 600 }, (_, i) => `w${i}`).join(",");
+    expect(parseCustomWords(many)).toHaveLength(CUSTOM_WORDS_MAX_COUNT);
+  });
+
+  it("combines packs and custom words, or uses custom only", () => {
+    const both = buildWordPool({ packs: ["places"], customWords: ["zz"], customOnly: false });
+    expect(both).toContain("zz");
+    expect(both).toContain("igloo");
+    const only = buildWordPool({ packs: ["places"], customWords: ["zz"], customOnly: true });
+    expect(only).toEqual(["zz"]);
+  });
+});
+
+describe("protocol validation", () => {
+  it("accepts a well-formed stroke", () => {
+    const msg = { t: "draw", ops: [{ k: "line", s: "a1", c: "#112233", w: 10, p: [1, 2, 3, 4] }] };
+    expect(clientMessageSchema.safeParse(msg).success).toBe(true);
+  });
+
+  it.each([
+    [
+      "odd point count",
+      { t: "draw", ops: [{ k: "line", s: "a", c: "#000000", w: 4, p: [1, 2, 3] }] },
+    ],
+    [
+      "off-canvas point",
+      { t: "draw", ops: [{ k: "line", s: "a", c: "#000000", w: 4, p: [1, 9999] }] },
+    ],
+    ["script as color", { t: "draw", ops: [{ k: "fill", s: "a", c: "<script>", x: 1, y: 1 }] }],
+    ["empty chat", { t: "chat", text: "   " }],
+    [
+      "long name",
+      { t: "join", token: "x".repeat(20), name: "n".repeat(21), avatar: { color: 0, face: 0 } },
+    ],
+    ["unknown type", { t: "hack" }],
+  ])("rejects %s", (_label, msg) => {
+    expect(clientMessageSchema.safeParse(msg).success).toBe(false);
+  });
+});

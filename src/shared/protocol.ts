@@ -1,0 +1,187 @@
+// The WebSocket protocol between browser and room server.
+//
+// Client -> server messages come from untrusted browsers, so each one is
+// checked against a zod schema before the server acts on it. Server -> client
+// messages are plain TypeScript types: the server is trusted.
+import { z } from "zod";
+import type { Avatar } from "./avatar";
+import { AVATAR_COLORS, AVATAR_FACES } from "./avatar";
+import { PACK_IDS, type PackId } from "./words";
+
+/** Canvas size in drawing units. Every client scales this to its screen. */
+export const CANVAS_WIDTH = 800;
+export const CANVAS_HEIGHT = 600;
+
+export const NAME_MAX_LENGTH = 20;
+export const CHAT_MAX_LENGTH = 120;
+/** Bytes. Bigger frames are dropped before parsing. */
+export const MAX_MESSAGE_BYTES = 16_000;
+export const MAX_POINTS_PER_OP = 1_000;
+export const MAX_OPS_PER_MESSAGE = 40;
+
+export const BRUSH_SIZES = [4, 10, 20, 36] as const;
+
+// Settings limits. The lobby UI offers values inside these bounds.
+export const LIMITS = {
+  rounds: { min: 1, max: 10 },
+  drawTime: { min: 20, max: 240 },
+  maxPlayers: { min: 2, max: 12 },
+} as const;
+
+const intIn = (min: number, max: number) => z.number().int().min(min).max(max);
+const color = z.string().regex(/^#[0-9a-f]{6}$/i);
+const size = z.number().int().min(1).max(64);
+const strokeId = z.string().min(1).max(16);
+
+export const avatarSchema = z.object({
+  color: intIn(0, AVATAR_COLORS.length - 1),
+  face: intIn(0, AVATAR_FACES - 1),
+});
+
+/**
+ * One drawing operation. A stroke arrives as several `line` ops that share an
+ * id `s`, because the drawer streams it in small batches while the pen moves.
+ * `undo` removes every op of the most recent stroke id.
+ */
+export const drawOpSchema = z.discriminatedUnion("k", [
+  z.object({
+    k: z.literal("line"),
+    s: strokeId,
+    c: color,
+    w: size,
+    // Flat [x0, y0, x1, y1, ...] in canvas units.
+    p: z
+      .array(z.number().int().min(0).max(CANVAS_WIDTH))
+      .min(2)
+      .max(MAX_POINTS_PER_OP * 2)
+      .refine((p) => p.length % 2 === 0, "points must be x,y pairs"),
+  }),
+  z.object({
+    k: z.literal("fill"),
+    s: strokeId,
+    c: color,
+    x: intIn(0, CANVAS_WIDTH - 1),
+    y: intIn(0, CANVAS_HEIGHT - 1),
+  }),
+  z.object({ k: z.literal("undo") }),
+  z.object({ k: z.literal("clear") }),
+]);
+export type DrawOp = z.infer<typeof drawOpSchema>;
+
+export const settingsPatchSchema = z
+  .object({
+    rounds: intIn(LIMITS.rounds.min, LIMITS.rounds.max),
+    drawTime: intIn(LIMITS.drawTime.min, LIMITS.drawTime.max),
+    maxPlayers: intIn(LIMITS.maxPlayers.min, LIMITS.maxPlayers.max),
+    packs: z.array(z.enum(PACK_IDS)).max(PACK_IDS.length),
+    // Raw text from the host's box; the server parses and cleans it.
+    customWordsText: z.string().max(20_000),
+    customOnly: z.boolean(),
+  })
+  .partial();
+export type SettingsPatch = z.infer<typeof settingsPatchSchema>;
+
+export const clientMessageSchema = z.discriminatedUnion("t", [
+  z.object({
+    t: z.literal("join"),
+    // Secret per-tab token. Lets a refreshed tab reclaim its seat.
+    token: z.string().min(16).max(64),
+    name: z.string().trim().min(1).max(NAME_MAX_LENGTH),
+    avatar: avatarSchema,
+  }),
+  z.object({ t: z.literal("settings"), patch: settingsPatchSchema }),
+  z.object({ t: z.literal("start") }),
+  z.object({ t: z.literal("choose"), index: intIn(0, 2) }),
+  z.object({ t: z.literal("chat"), text: z.string().trim().min(1).max(CHAT_MAX_LENGTH) }),
+  z.object({ t: z.literal("draw"), ops: z.array(drawOpSchema).min(1).max(MAX_OPS_PER_MESSAGE) }),
+  z.object({ t: z.literal("kick"), playerId: z.string().max(32) }),
+  z.object({ t: z.literal("playAgain") }),
+]);
+export type ClientMessage = z.infer<typeof clientMessageSchema>;
+
+// Server -> client
+
+export type Phase = "lobby" | "choosing" | "drawing" | "turnEnd" | "gameOver";
+
+export interface PublicPlayer {
+  id: string;
+  name: string;
+  avatar: Avatar;
+  score: number;
+  connected: boolean;
+  /** Guessed the word this turn. */
+  guessed: boolean;
+}
+
+export interface PublicSettings {
+  rounds: number;
+  drawTime: number;
+  maxPlayers: number;
+  packs: PackId[];
+  customOnly: boolean;
+  customWordCount: number;
+  /** Only sent to the host, who edits it. Others see the count. */
+  customWordsText?: string;
+}
+
+/**
+ * The room as one player sees it. The server builds a separate view per
+ * player, so the secret word and word choices only reach the drawer.
+ */
+export interface RoomView {
+  code: string;
+  you: string;
+  hostId: string | null;
+  phase: Phase;
+  round: number;
+  settings: PublicSettings;
+  players: PublicPlayer[];
+  drawerId: string | null;
+  /** Server clock when the view was built. Clients use it to correct skew. */
+  serverNow: number;
+  phaseEndsAt: number | null;
+  /** Word with hidden letters as "_", e.g. "_ce cr__m". Null outside a turn. */
+  hint: string | null;
+  /** The full word: drawer during the turn, everyone at turn end. */
+  word: string | null;
+  /** Three choices, drawer only, while choosing. */
+  wordChoices: string[] | null;
+  /** Points earned last turn, shown on the turn-end screen. */
+  turnPoints: Record<string, number> | null;
+  /** Why the last turn ended, shown on the turn-end screen. */
+  turnEndReason: TurnEndReason | null;
+}
+
+export type TurnEndReason = "time" | "allGuessed" | "drawerLeft";
+
+export type ChatKind =
+  | "chat" // ordinary message, everyone sees it
+  | "guessed" // from someone who knows the word; only others who know it see it
+  | "correct" // "X guessed the word!"
+  | "close" // private "so close" hint to the guesser
+  | "system"; // joins, leaves, turn results
+
+export interface ChatLine {
+  kind: ChatKind;
+  text: string;
+  fromId: string | null;
+  fromName: string | null;
+}
+
+export type ServerMessage =
+  | { t: "view"; view: RoomView }
+  | { t: "chat"; line: ChatLine }
+  | { t: "draw"; ops: DrawOp[] }
+  /** Full canvas history, sent on join and when a new turn clears the board. */
+  | { t: "canvas"; ops: DrawOp[] }
+  | { t: "error"; message: string }
+  | { t: "kicked" };
+
+/** Shape of GET /api/rooms/:code, used by the join page before connecting. */
+export interface RoomInfo {
+  code: string;
+  players: number;
+  maxPlayers: number;
+  phase: Phase;
+  adult: boolean;
+}

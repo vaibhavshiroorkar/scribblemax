@@ -1,0 +1,201 @@
+// End-to-end smoke test. Plays one real turn against a running server over
+// real WebSockets, the same protocol browsers use.
+//
+//   npm run build && npx vite preview      (in one terminal)
+//   npm run smoke [base-url]               (default http://localhost:4173)
+//
+// Works against a deployed URL too. It creates one throwaway room, which the
+// server deletes 10 minutes after everyone leaves.
+
+const BASE = (process.argv[2] ?? "http://localhost:4173").replace(/\/$/, "");
+const WS_BASE = BASE.replace(/^http/, "ws");
+const TIMEOUT_MS = 5000;
+
+let passed = 0;
+function check(cond, label) {
+  if (!cond) throw new Error(`FAILED: ${label}`);
+  passed++;
+  console.log(`  ok  ${label}`);
+}
+
+/** A scripted player. Records every raw frame so tests can search them. */
+class Bot {
+  constructor(name, code, token = crypto.randomUUID()) {
+    this.name = name;
+    this.code = code;
+    this.token = token;
+    this.messages = [];
+    this.raw = [];
+    this.waiters = [];
+  }
+
+  async connect() {
+    this.ws = new WebSocket(`${WS_BASE}/api/rooms/${this.code}/ws`);
+    this.ws.addEventListener("message", (e) => {
+      this.raw.push(e.data);
+      this.messages.push(JSON.parse(e.data));
+      this.waiters = this.waiters.filter((w) => !w());
+    });
+    await new Promise((resolve, reject) => {
+      this.ws.addEventListener("open", resolve, { once: true });
+      this.ws.addEventListener("error", () => reject(new Error(`${this.name}: socket error`)));
+    });
+    this.send({ t: "join", token: this.token, name: this.name, avatar: { color: 1, face: 2 } });
+    this.id = (await this.waitView(() => true)).you;
+    return this;
+  }
+
+  send(msg) {
+    this.ws.send(typeof msg === "string" ? msg : JSON.stringify(msg));
+  }
+
+  /** Resolve with the first message (old or new) that matches `pred`. */
+  waitFor(pred, label, from = 0) {
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(
+        () => reject(new Error(`${this.name}: timed out waiting for ${label}`)),
+        TIMEOUT_MS,
+      );
+      const tryMatch = () => {
+        const hit = this.messages.slice(from).find(pred);
+        if (hit) {
+          clearTimeout(timer);
+          resolve(hit);
+          return true;
+        }
+        return false;
+      };
+      if (!tryMatch()) this.waiters.push(tryMatch);
+    });
+  }
+
+  /** Latest view matching `pred`, waiting for one if needed. */
+  async waitView(pred, label = "view") {
+    const from = Math.max(
+      0,
+      this.messages.findLastIndex((m) => m.t === "view"),
+    );
+    const m = await this.waitFor((m) => m.t === "view" && pred(m.view), label, from);
+    return m.view;
+  }
+
+  mark() {
+    return this.messages.length;
+  }
+
+  close() {
+    this.ws.close(1000, "done");
+  }
+}
+
+async function api(path, init) {
+  const res = await fetch(`${BASE}${path}`, init);
+  return { status: res.status, body: await res.json() };
+}
+
+async function main() {
+  console.log(`Smoke test against ${BASE}`);
+
+  const created = await api("/api/rooms", { method: "POST" });
+  check(created.status === 201 && /^[A-Z2-9]{6}$/.test(created.body.code), "create a room");
+  const code = created.body.code;
+
+  check((await api("/api/rooms/ZZZZZZ")).status === 404, "unknown room is 404");
+  check((await api("/api/rooms/bad!")).status === 400, "malformed code is 400");
+
+  const ana = await new Bot("Ana", code).connect();
+  const ben = await new Bot("Ben", code).connect();
+  const view = await ana.waitView((v) => v.players.length === 2, "2 players");
+  check(view.hostId === ana.id, "first player is host");
+
+  // Settings: host only, and NSFW shows on the join page.
+  ben.send({ t: "settings", patch: { rounds: 5 } });
+  await ben.waitFor((m) => m.t === "error" && /host/.test(m.message), "non-host error");
+  check(true, "non-host cannot change settings");
+  ana.send({ t: "settings", patch: { rounds: 1, drawTime: 20, packs: ["general", "nsfw"] } });
+  await ana.waitView((v) => v.settings.packs.includes("nsfw"), "nsfw on");
+  check((await api(`/api/rooms/${code}`)).body.adult === true, "room info flags 18+");
+  ana.send({ t: "settings", patch: { packs: ["general"] } });
+  await ana.waitView((v) => !v.settings.packs.includes("nsfw"), "nsfw off");
+
+  ana.send({ t: "nonsense" });
+  await ana.waitFor((m) => m.t === "error" && m.message === "Invalid message.", "invalid error");
+  check(true, "invalid message is rejected");
+
+  // Start: Ana draws first. Only she sees the choices.
+  ana.send({ t: "start" });
+  const choosing = await ana.waitView((v) => v.phase === "choosing", "choosing");
+  check(choosing.drawerId === ana.id && choosing.wordChoices?.length === 3, "drawer gets 3 words");
+  const benChoosing = await ben.waitView((v) => v.phase === "choosing", "ben choosing");
+  check(benChoosing.wordChoices === null, "guesser does not see word choices");
+
+  const benMark = ben.mark();
+  ana.send({ t: "choose", index: 0 });
+  const drawing = await ana.waitView((v) => v.phase === "drawing", "drawing");
+  const word = drawing.word;
+  check(typeof word === "string" && word.length > 0, `drawer sees the word ("${word}")`);
+  const benDrawing = await ben.waitView((v) => v.phase === "drawing", "ben drawing");
+  check(benDrawing.word === null && benDrawing.hint?.includes("_"), "guesser sees only blanks");
+
+  // Strokes reach other players, and a late joiner gets them replayed.
+  const stroke = { k: "line", s: "s1", c: "#e63946", w: 10, p: [10, 10, 200, 150, 300, 90] };
+  ana.send({ t: "draw", ops: [stroke] });
+  await ben.waitFor((m) => m.t === "draw" && m.ops[0].s === "s1", "stroke relay");
+  check(true, "stroke reaches guesser");
+  ben.send({ t: "draw", ops: [stroke] });
+  const cy = await new Bot("Cy", code).connect();
+  const replay = await cy.waitFor((m) => m.t === "canvas", "canvas replay");
+  check(
+    replay.ops.length === 1 && replay.ops[0].s === "s1",
+    "late joiner gets canvas; non-drawer stroke dropped",
+  );
+
+  // Guessing.
+  ben.send({ t: "chat", text: "definitely not it" });
+  await cy.waitFor((m) => m.t === "chat" && m.line.text === "definitely not it", "plain chat");
+  check(true, "wrong guess shows as chat");
+  const benBeforeGuess = ben.raw.length;
+  ben.send({ t: "chat", text: word.toUpperCase() });
+  await cy.waitFor((m) => m.t === "chat" && m.line.kind === "correct", "correct notice");
+  const afterGuess = await ben.waitView((v) => v.word === word, "ben knows word");
+  check(afterGuess.players.find((p) => p.id === ben.id).score > 0, "correct guess scores");
+  ben.send({ t: "chat", text: "nice drawing" });
+  await ana.waitFor((m) => m.t === "chat" && m.line.text === "nice drawing", "knower chat");
+  await new Promise((r) => setTimeout(r, 300));
+  check(
+    !cy.messages.some((m) => m.t === "chat" && m.line.text === "nice drawing"),
+    "knowers' chat hidden from guessers",
+  );
+
+  const benEarly = ben.raw.slice(benMark, benBeforeGuess);
+  check(
+    !benEarly.some((f) => f.toLowerCase().includes(word.toLowerCase())),
+    "word never sent to a guesser before they guessed",
+  );
+  check(
+    !cy.raw.some((f) => f.includes(`"${word}"`)),
+    "word never sent to a guesser who has not guessed",
+  );
+
+  cy.send({ t: "chat", text: word });
+  const turnEnd = await ana.waitView((v) => v.phase === "turnEnd", "turn end");
+  check(
+    turnEnd.turnEndReason === "allGuessed" && turnEnd.turnPoints[ana.id] === 200,
+    "all guessed ends turn, drawer paid",
+  );
+
+  // Reconnect keeps the seat.
+  const benId = ben.id;
+  ben.close();
+  await ana.waitView((v) => v.players.find((p) => p.id === benId)?.connected === false, "ben away");
+  const ben2 = await new Bot("Ben", code, ben.token).connect();
+  check(ben2.id === benId, "reconnect with same token keeps the seat");
+
+  for (const b of [ana, ben2, cy]) b.close();
+  console.log(`\nAll ${passed} checks passed.`);
+}
+
+main().catch((err) => {
+  console.error(`\n${err.message}`);
+  process.exit(1);
+});

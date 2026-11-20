@@ -1,0 +1,39 @@
+# NSFW (18+): adult party words. Off by default; only the host can enable it.
+# Cheeky, not graphic. Keep additions in that spirit.
+bachelor party
+beer pong
+bikini
+blind date
+booty call
+boxers
+bra
+breakup
+condom
+cougar
+dirty dancing
+drunk
+flirting
+hangover
+handcuffs
+hickey
+hot tub
+kiss
+lap dance
+lingerie
+love bite
+make out
+naked
+nude beach
+one night stand
+pole dance
+sexting
+skinny dipping
+spanking
+strip club
+striptease
+tequila shot
+thong
+tinder
+walk of shame
+whip
+wine

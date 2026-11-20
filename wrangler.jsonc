@@ -1,0 +1,20 @@
+// Cloudflare Worker config. One Worker serves the built client (static assets)
+// and the game API. Each room is one Durable Object instance of class `Room`.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "doodle-dash",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-10-01",
+  "assets": {
+    // Unknown paths fall back to index.html so /r/CODE links load the app.
+    "not_found_handling": "single-page-application",
+    // Without this, the SPA fallback would answer /api/* with index.html.
+    "run_worker_first": ["/api/*"],
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "ROOMS", "class_name": "Room" }],
+  },
+  // The Workers Free plan only allows SQLite-backed Durable Objects.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  "observability": { "enabled": true },
+}

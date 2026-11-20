@@ -1,0 +1,31 @@
+# Places
+airport
+bakery
+bank
+barn
+cave
+church
+circus
+desert
+farm
+forest
+garage
+hospital
+igloo
+jungle
+library
+museum
+office
+park
+playground
+prison
+pyramid
+restaurant
+school
+skyscraper
+stadium
+supermarket
+swimming pool
+temple
+theater
+zoo
