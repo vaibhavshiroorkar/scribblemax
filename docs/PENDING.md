@@ -5,10 +5,6 @@ Unreleased section of [CHANGELOG](CHANGELOG.md) in the same commit.
 
 ## Needs the owner
 
-- [ ] **Delete the stray `skribblemax` Worker?** It was deployed by mistake
-      under the earlier name, just before the rename to Scribblemax, and is
-      live at `skribblemax.<subdomain>.workers.dev`. Remove with
-      `npx wrangler delete --name skribblemax` (cannot be undone).
 - [ ] **Play test with friends.** Note anything confusing, slow or unfair.
       Include at least one iPhone and one Android phone, and type a guess on
       each: the keyboard handling was only tested by shrinking an emulated

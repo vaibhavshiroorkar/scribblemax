@@ -5,7 +5,8 @@ Open work is in [PENDING](PENDING.md); reasons are in [DECISIONS](DECISIONS.md).
 
 ## Unreleased
 
-Nothing yet.
+- Deleted the stray `skribblemax` Worker left by a mis-timed deploy during the
+  rename; only `scribblemax` remains.
 
 ## 0.3.0 (2026-11-20): Options, avatars, words, phones
 
