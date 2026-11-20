@@ -1,7 +1,11 @@
-// Who this browser is. Two stores with different lifetimes:
-//   - localStorage holds the profile (name, avatar) so it is prefilled next time;
-//   - sessionStorage holds the per-room seat token, scoped to this tab, so a
-//     refresh keeps your seat but a second tab joins as a second player.
+// Who this browser is. All of it lives in localStorage, so it survives what
+// phones do to tabs: refreshing, discarding a background tab, reopening the
+// invite link (a new tab), launching from the home screen.
+//   - the profile (name, avatar), prefilled next time;
+//   - a seat token per room: the same browser always gets the same seat
+//     back, host role included. Two tabs share one seat; the newer wins.
+//     (It used to be per tab, in localStorage, and a phone that reopened
+//     the link joined as a stranger, "Ana 2", leaving the host seat empty.)
 // Storage can be unavailable (private mode, blocked site data). Every access
 // is wrapped: the game must still work, just without remembering anything.
 import { upgradeAvatar, type Avatar } from "../shared/avatar";
@@ -34,23 +38,23 @@ export function saveProfile(p: Profile): void {
 /** The secret seat token for `code` in this tab, created on first use. */
 export function seatToken(code: string): string {
   const key = `smx.seat.${code}`;
-  const existing = read(sessionStorage, key);
+  const existing = read(localStorage, key);
   if (existing) return existing;
   const token = crypto.randomUUID();
-  write(sessionStorage, key, token);
+  write(localStorage, key, token);
   return token;
 }
 
 /** Whether this tab already passed the join screen for `code`. */
 export function hasEntered(code: string): boolean {
-  return read(sessionStorage, `smx.entered.${code}`) === "1";
+  return read(localStorage, `smx.entered.${code}`) === "1";
 }
 
 /** After leaving on purpose: the next visit shows the join card and takes a new seat. */
 export function forgetRoom(code: string): void {
   for (const key of [`smx.entered.${code}`, `smx.seat.${code}`]) {
     try {
-      sessionStorage.removeItem(key);
+      localStorage.removeItem(key);
     } catch (err) {
       console.warn(`storage remove failed for ${key}`, err);
     }
@@ -58,7 +62,7 @@ export function forgetRoom(code: string): void {
 }
 
 export function markEntered(code: string): void {
-  write(sessionStorage, `smx.entered.${code}`, "1");
+  write(localStorage, `smx.entered.${code}`, "1");
 }
 
 const COLORS_KEY = "smx.colors";

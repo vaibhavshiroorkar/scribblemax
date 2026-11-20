@@ -207,11 +207,24 @@ away; each consequence waits:
 
 | Away player | Consequence                            | After  |
 | ----------- | -------------------------------------- | ------ |
+| Anyone      | chat says "X stepped away"             | 5 s    |
 | Anyone      | seat and score removed                 | 30 min |
 | The host    | host role passes to a connected player | 30 s   |
 | The drawer  | turn ends ("the drawer left")          | 20 s   |
 | All but one | game over                              | 30 s   |
 | Everyone    | room deleted                           | 30 min |
+
+The host role comes back: the room remembers its owner (the creator), and
+when the owner returns they are host again, however long they were away.
+Ownership moves only when the owner leaves on purpose or loses the seat.
+
+A seat belongs to the browser, not the tab (seat token in localStorage).
+Phones often "refresh" by reopening the invite link, which is a new tab;
+with a per-tab token (sessionStorage, the first version) the host came back
+as a stranger ("Ana 2") and the host seat sat empty. Reported by the owner
+2026-11-20 as "refresh is glitching out the host". Regression test: "the
+host reopening the link in a new tab is still the host" (fails on the old
+code, verified). Cost: two tabs in one browser share a seat.
 
 Away players are skipped as drawer and draw again the round after they
 return. The one immediate effect: if everyone still connected has guessed,

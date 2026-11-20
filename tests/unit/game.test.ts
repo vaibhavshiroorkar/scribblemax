@@ -3,6 +3,7 @@ import {
   CHOOSE_SECONDS,
   EMPTY_ROOM_TTL_MS,
   GameError,
+  AWAY_NOTICE_MS,
   DRAWER_GRACE_MS,
   HOST_GRACE_MS,
   SEAT_KEEP_MS,
@@ -97,7 +98,9 @@ describe("joining", () => {
   it("passes the host role on when the host stays away", () => {
     const { s, ids } = setup();
     disconnect(s, ids[0]!, T0);
-    expect(nextDeadline(s)).toBe(T0 + HOST_GRACE_MS);
+    expect(nextDeadline(s)).toBe(T0 + AWAY_NOTICE_MS); // first: "Ana stepped away."
+    tick(s, T0 + AWAY_NOTICE_MS, rng0);
+    expect(nextDeadline(s)).toBe(T0 + HOST_GRACE_MS); // then: the host hand-over
     tick(s, T0 + HOST_GRACE_MS, rng0);
     expect(s.hostId).toBe(ids[1]);
   });
@@ -252,12 +255,55 @@ describe("timeouts", () => {
     expect(s.players.map((p) => p.id)).not.toContain(ids[2]);
   });
 
-  it("says when a player steps away and when they are back", () => {
+  it("says nothing in chat for a quick refresh", () => {
     const { s, ids } = setup();
     const away = disconnect(s, ids[1]!, T0);
-    expect(away.chat[0]!.line.text).toBe("Ben stepped away.");
-    const back = join(s, { token: "token-Ben-xxxxxxxxxx", name: "Ben", avatar }, T0, () => "x");
-    expect(back.fx.chat[0]!.line.text).toBe("Ben is back.");
+    expect(away.chat).toEqual([]);
+    const back = join(
+      s,
+      { token: "token-Ben-xxxxxxxxxx", name: "Ben", avatar },
+      T0 + 2_000,
+      () => "x",
+    );
+    expect(back.fx.chat).toEqual([]);
+  });
+
+  it("announces a player away for a few seconds, and their return", () => {
+    const { s, ids } = setup();
+    disconnect(s, ids[1]!, T0);
+    expect(nextDeadline(s)).toBe(T0 + AWAY_NOTICE_MS);
+    const later = tick(s, T0 + AWAY_NOTICE_MS, rng0);
+    expect(later.fx.chat.map((c) => c.line.text)).toEqual(["Ben stepped away."]);
+    expect(tick(s, T0 + AWAY_NOTICE_MS + 1, rng0).fx.chat).toEqual([]); // only once
+    const back = join(
+      s,
+      { token: "token-Ben-xxxxxxxxxx", name: "Ben", avatar },
+      T0 + 9_000,
+      () => "x",
+    );
+    expect(back.fx.chat.map((c) => c.line.text)).toEqual(["Ben is back."]);
+  });
+
+  it("gives the host role back when the room's owner returns", () => {
+    const { s, ids } = setup();
+    disconnect(s, ids[0]!, T0);
+    tick(s, T0 + HOST_GRACE_MS, rng0);
+    expect(s.hostId).toBe(ids[1]);
+    const back = join(
+      s,
+      { token: "token-Ana-xxxxxxxxxx", name: "Ana", avatar },
+      T0 + 60_000,
+      () => "x",
+    );
+    expect(s.hostId).toBe(ids[0]);
+    expect(back.fx.chat.map((c) => c.line.text)).toContain("Ana is the host again.");
+  });
+
+  it("moves ownership on when the owner leaves on purpose", () => {
+    const { s, ids } = setup();
+    leave(s, ids[0]!, T0, rng0);
+    expect(s.hostId).toBe(ids[1]);
+    expect(s.ownerId).toBe(ids[1]);
   });
 
   it("flags an empty room for deletion after the TTL", () => {
@@ -481,5 +527,14 @@ describe("voice chat state", () => {
     const old = JSON.parse(JSON.stringify(s)) as GameState;
     for (const p of old.players) delete (p as Partial<typeof p>).voice;
     expect(upgradeState(old).players.every((p) => p.voice === "off")).toBe(true);
+  });
+});
+
+describe("owner in older saved rooms", () => {
+  it("treats the current host as the owner", () => {
+    const { s, ids } = setup();
+    const old = JSON.parse(JSON.stringify(s)) as GameState;
+    delete (old as Partial<GameState>).ownerId;
+    expect(upgradeState(old).ownerId).toBe(ids[0]);
   });
 });

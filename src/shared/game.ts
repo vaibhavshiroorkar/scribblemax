@@ -26,6 +26,8 @@ export const SEAT_KEEP_MS = 30 * 60_000;
 export const HOST_GRACE_MS = 30_000;
 /** An away drawer's turn waits this long before it ends. */
 export const DRAWER_GRACE_MS = 20_000;
+/** "X stepped away" waits this long, so a quick refresh says nothing. */
+export const AWAY_NOTICE_MS = 5_000;
 /** A game with fewer than MIN_PLAYERS connected ends after this long. */
 export const SHORT_HANDED_GRACE_MS = 30_000;
 /** A room with nobody connected is deleted after this long. */
@@ -45,6 +47,8 @@ export interface Player {
   disconnectedAt: number | null;
   /** Voice chat state; the audio itself never passes through the server. */
   voice: VoiceState;
+  /** Whether chat has said this player stepped away (see AWAY_NOTICE_MS). */
+  awayAnnounced: boolean;
 }
 
 export interface Settings {
@@ -64,6 +68,12 @@ export interface Settings {
 export interface GameState {
   code: string;
   hostId: string | null;
+  /**
+   * Who should be host whenever they are here: the room's creator, until
+   * they leave on purpose. If they step away the role passes on after
+   * HOST_GRACE_MS, and comes back to them when they return.
+   */
+  ownerId: string | null;
   /** In join order, which is also draw order. */
   players: Player[];
   settings: Settings;
@@ -127,7 +137,9 @@ export function upgradeState(s: GameState): GameState {
   for (const p of s.players) {
     p.avatar = upgradeAvatar(p.avatar);
     p.voice ??= "off";
+    p.awayAnnounced ??= !p.connected;
   }
+  s.ownerId ??= s.hostId;
   return s;
 }
 
@@ -135,6 +147,7 @@ export function createGame(code: string, now: number): GameState {
   return {
     code,
     hostId: null,
+    ownerId: null,
     players: [],
     settings: structuredClone(DEFAULT_SETTINGS),
     phase: "lobby",
@@ -166,12 +179,17 @@ export function join(
   const fx = noEffects();
   const existing = s.players.find((p) => p.token === input.token);
   if (existing) {
-    if (!existing.connected) system(fx, `${input.name} is back.`);
+    if (!existing.connected && existing.awayAnnounced) system(fx, `${input.name} is back.`);
+    existing.awayAnnounced = false;
     existing.connected = true;
     existing.disconnectedAt = null;
     existing.name = input.name;
     existing.avatar = input.avatar;
     s.hostId ??= existing.id;
+    if (existing.id === s.ownerId && s.hostId !== existing.id) {
+      s.hostId = existing.id;
+      system(fx, `${existing.name} is the host again.`);
+    }
     s.emptySince = null;
     return { playerId: existing.id, fx };
   }
@@ -185,9 +203,11 @@ export function join(
     connected: true,
     disconnectedAt: null,
     voice: "off",
+    awayAnnounced: false,
   };
   s.players.push(player);
   s.hostId ??= player.id;
+  s.ownerId ??= player.id;
   s.emptySince = null;
   system(fx, `${player.name} joined.`);
   return { playerId: player.id, fx };
@@ -236,7 +256,9 @@ export function disconnect(s: GameState, playerId: string, now: number): Effects
   p.disconnectedAt = now;
   // Their audio connections died with the socket; they rejoin voice on return.
   p.voice = "off";
-  system(fx, `${p.name} stepped away.`);
+  // No chat line yet: a refresh is back within a second or two. `tick`
+  // announces it if they are still away after AWAY_NOTICE_MS.
+  p.awayAnnounced = false;
   if (connectedPlayers(s).length === 0) s.emptySince = now;
   // The one immediate effect: if everyone still here has guessed, the turn
   // has nothing left to wait for.
@@ -262,6 +284,10 @@ function removePlayer(s: GameState, playerId: string, now: number, rng: Rng, fx:
   s.players = s.players.filter((p) => p.id !== playerId);
   delete s.guessed[playerId];
   if (wasConnected) afterPlayerGone(s, playerId, now, rng, fx);
+  // Never leave the host role with someone who is gone for good.
+  if (s.hostId === playerId) s.hostId = connectedPlayers(s)[0]?.id ?? s.players[0]?.id ?? null;
+  // Gone for good: whoever is host now owns the room.
+  if (s.ownerId === playerId) s.ownerId = s.hostId;
 }
 
 /** Follow-up when a player is removed for good (kicked, or away too long). */
@@ -591,7 +617,12 @@ export function tick(s: GameState, now: number, rng: Rng): { fx: Effects; expire
   const fx = noEffects();
 
   for (const p of [...s.players]) {
-    if (awayFor(p, now) >= SEAT_KEEP_MS) removePlayer(s, p.id, now, rng, fx);
+    if (awayFor(p, now) >= SEAT_KEEP_MS) {
+      removePlayer(s, p.id, now, rng, fx);
+    } else if (!p.awayAnnounced && awayFor(p, now) >= AWAY_NOTICE_MS) {
+      p.awayAnnounced = true;
+      system(fx, `${p.name} stepped away.`);
+    }
   }
 
   const host = s.hostId ? findPlayer(s, s.hostId) : undefined;
@@ -639,7 +670,9 @@ export function nextDeadline(s: GameState): number | null {
   if (s.phaseEndsAt !== null) times.push(s.phaseEndsAt);
   if (s.phase === "drawing" && s.hintTimes[0] !== undefined) times.push(s.hintTimes[0]);
   for (const p of s.players) {
-    if (p.disconnectedAt !== null) times.push(p.disconnectedAt + SEAT_KEEP_MS);
+    if (p.disconnectedAt === null) continue;
+    times.push(p.disconnectedAt + SEAT_KEEP_MS);
+    if (!p.awayAnnounced) times.push(p.disconnectedAt + AWAY_NOTICE_MS);
   }
   // Only deadlines that can still change something, or the alarm would
   // fire again and again for a condition it cannot act on.

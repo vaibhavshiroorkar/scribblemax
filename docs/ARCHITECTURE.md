@@ -62,7 +62,7 @@ next round.
 | `chat`                                             | During drawing: correct guess scores and may end the turn; one-typo guess gets a private "close!"; people who know the word talk only to each other. Otherwise plain chat. |
 | `draw`                                             | Only from the current drawer while drawing. Append to the in-memory history, relay to everyone else. Never written to storage.                                             |
 | `settings`, `start`, `choose`, `kick`, `playAgain` | Call the rule; reply with an error if the rule refuses.                                                                                                                    |
-| Socket closes                                      | Mark the player away. Seat, score, host role and turn are kept; grace periods in DECISIONS.                                                                                |
+| Socket closes                                      | Mark the player away. Seat, score, host role and turn are kept; grace periods in DECISIONS. The owner gets the host role back on return.                                   |
 | Alarm                                              | `tick()`: reveal hint letters, end phases on time, apply the away grace periods, delete the room after 30 min empty. Then set the next alarm.                              |
 
 After every action, `commit()` compares the serialized state with a snapshot

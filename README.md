@@ -14,7 +14,7 @@ npm run dev
 ```
 
 Open http://localhost:5173. To play against yourself, open a second browser
-window in private mode (each tab is its own player). Phones on the same Wi-Fi
+private window or another browser (tabs in one browser share one seat). Phones on the same Wi-Fi
 can join at the `Network:` address Vite prints.
 
 `npm run dev` runs the real Worker and Durable Object inside `workerd`, the

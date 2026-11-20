@@ -151,7 +151,7 @@ test("guess box: no autocorrect, no autocapitalize, 16px or larger", async ({ br
 });
 
 // iOS often discards a tab in the background and reloads it when the player
-// returns. The tab keeps its sessionStorage, so the player must get the same
+// returns. The browser keeps the seat token, so the player must get the same
 // seat back. (Playwright's offline mode cannot test this: it leaves an open
 // WebSocket untouched.)
 test("a phone that reloads mid-game comes back as the same player", async ({ browser }, info) => {
@@ -160,7 +160,8 @@ test("a phone that reloads mid-game comes back as the same player", async ({ bro
   await host.page.locator(".player").first().waitFor();
 
   await guest.page.reload();
-  await expect(host.page.getByText("Ben is back.")).toBeVisible({ timeout: 15_000 });
+  // A quick reload says nothing in chat; the seat is simply still Ben's.
+  await expect(guest.page.locator(".player.me")).toContainText("Ben");
   await expect(host.page.locator(".player")).toHaveCount(2);
   await expect(guest.page.getByText("Guess this")).toBeVisible();
 
@@ -208,7 +209,7 @@ test("the app can be added to the home screen", async ({ page, request }) => {
 async function asReturningPlayer(context: BrowserContext, code: string, name: string) {
   await context.addInitScript(
     ([c, n]) => {
-      sessionStorage.setItem(`smx.entered.${c}`, "1");
+      localStorage.setItem(`smx.entered.${c}`, "1");
       localStorage.setItem(
         "smx.profile",
         JSON.stringify({ name: n, avatar: { color: 2, eyes: 1, mouth: 0, extra: 0 } }),
@@ -316,6 +317,21 @@ test("word packs are one dropdown that summarises the choice", async ({ browser 
     "General, Animals +1 more",
   );
 
+  await host.context.close();
+  await guest.context.close();
+});
+
+// Phones often "refresh" by opening the invite link again, which is a new
+// tab. The host must come back as the host, not as a stranger.
+test("the host reopening the link in a new tab is still the host", async ({ browser }, info) => {
+  const { host, guest } = await hostAndGuest(browser, phone(info));
+  const url = host.page.url();
+  const again = await host.context.newPage();
+  await again.goto(url);
+  await expect(again.getByRole("button", { name: "Start game" })).toBeVisible();
+  await expect(again.locator(".player.me")).toContainText("Ana");
+  await expect(guest.page.locator(".player")).toHaveCount(2); // no "Ana 2"
+  await expect(host.page.getByText("You opened this room in another tab.")).toBeVisible();
   await host.context.close();
   await guest.context.close();
 });

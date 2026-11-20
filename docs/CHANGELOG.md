@@ -5,6 +5,16 @@ Open work is in [PENDING](PENDING.md); reasons are in [DECISIONS](DECISIONS.md).
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.4.1 (2026-11-20): Host survives refreshes, pack dropdown
+
+- Fixed: refreshing could cost the host their role. A seat now belongs to
+  the browser, not the tab, so reopening the invite link (a new tab) or a
+  phone discarding the tab gets the same seat back. The room remembers its
+  owner, who gets the host role back on return.
+- A quick refresh no longer posts "stepped away" and "is back" in chat; the
+  notice waits 5 seconds.
 - Word packs are one dropdown in the lobby: a summary line when closed
   ("General, Animals +1 more", 18+ badge when NSFW is on), a scrolling
   checklist when open. The grid of 17 packs took over the screen.
