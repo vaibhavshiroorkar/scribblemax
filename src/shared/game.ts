@@ -9,6 +9,7 @@
 //   lobby -> choosing -> drawing -> turnEnd -> choosing ... -> gameOver -> lobby
 
 import { upgradeAvatar, type Avatar } from "./avatar";
+import { NAME_MAX_LENGTH } from "./protocol";
 import type { ChatLine, Phase, PublicPlayer, RoomView, SettingsPatch, WordMode } from "./protocol";
 import type { TurnEndReason } from "./protocol";
 import { buildWordPool, MIN_WORDS_TO_START, parseCustomWords, type PackId } from "./words";
@@ -169,7 +170,7 @@ export function join(
   const player: Player = {
     id: newId(),
     token: input.token,
-    name: input.name,
+    name: uniqueName(s, input.name),
     avatar: input.avatar,
     score: 0,
     connected: true,
@@ -180,6 +181,30 @@ export function join(
   s.emptySince = null;
   system(fx, `${player.name} joined.`);
   return { playerId: player.id, fx };
+}
+
+/**
+ * A name nobody else in the room has, so scores and chat stay readable:
+ * a second "Ben" becomes "Ben 2". Case-insensitive; stays within the limit.
+ */
+function uniqueName(s: GameState, name: string): string {
+  const taken = new Set(s.players.map((p) => p.name.toLowerCase()));
+  if (!taken.has(name.toLowerCase())) return name;
+  for (let n = 2; ; n++) {
+    const suffix = ` ${n}`;
+    const candidate = name.slice(0, NAME_MAX_LENGTH - suffix.length).trimEnd() + suffix;
+    if (!taken.has(candidate.toLowerCase())) return candidate;
+  }
+}
+
+/** The player chose to leave: free the seat now, unlike stepping away. */
+export function leave(s: GameState, playerId: string, now: number, rng: Rng): Effects {
+  const p = findPlayer(s, playerId);
+  const fx = noEffects();
+  if (!p) return fx;
+  system(fx, `${p.name} left.`);
+  removePlayer(s, playerId, now, rng, fx);
+  return fx;
 }
 
 /**

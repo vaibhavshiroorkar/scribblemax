@@ -203,3 +203,61 @@ test("the app can be added to the home screen", async ({ page, request }) => {
     expect(res.headers()["content-type"]).toContain("image/png");
   }
 });
+
+/** Skip the join card, as a tab that already entered this room would. */
+async function asReturningPlayer(context: BrowserContext, code: string, name: string) {
+  await context.addInitScript(
+    ([c, n]) => {
+      sessionStorage.setItem(`smx.entered.${c}`, "1");
+      localStorage.setItem(
+        "smx.profile",
+        JSON.stringify({ name: n, avatar: { color: 2, eyes: 1, mouth: 0, extra: 0 } }),
+      );
+    },
+    [code, name],
+  );
+}
+
+test("Leave lobby frees the seat and goes home", async ({ browser }, info) => {
+  const { host, guest } = await hostAndGuest(browser, phone(info));
+  await guest.page.getByRole("button", { name: "Leave lobby" }).click();
+  await expect(guest.page.getByRole("button", { name: "Create a room" })).toBeVisible();
+  await expect(host.page.getByText("Ben left.")).toBeVisible();
+  await expect(host.page.locator(".player")).toHaveCount(1);
+  await host.context.close();
+  await guest.context.close();
+});
+
+test("a room that no longer exists says so instead of reconnecting forever", async ({
+  browser,
+}, info) => {
+  const { context, page } = await newPhone(browser, phone(info));
+  await asReturningPlayer(context, "ZZZZZZ", "Late");
+  await page.goto("/r/ZZZZZZ");
+  await expect(page.getByText("This room has closed or expired.")).toBeVisible({ timeout: 15_000 });
+  await context.close();
+});
+
+test("a full room says so instead of hanging on Joining", async ({ browser }, info) => {
+  const { host, guest } = await hostAndGuest(browser, phone(info));
+  await host.page.getByLabel("Max players").selectOption("2");
+  const code = host.page.url().split("/r/")[1]!;
+  const third = await newPhone(browser, phone(info));
+  await asReturningPlayer(third.context, code, "Cy");
+  await third.page.goto(`/r/${code}`);
+  await expect(third.page.getByText("This room is full.")).toBeVisible();
+  await Promise.all([host.context.close(), guest.context.close(), third.context.close()]);
+});
+
+test("clearing the drawing takes a second tap", async ({ browser }, info) => {
+  const { host, guest } = await hostAndGuest(browser, phone(info));
+  await startTurn(host.page, guest.page);
+  const clear = host.page.getByRole("button", { name: "Clear" });
+  await clear.click();
+  await expect(host.page.getByRole("button", { name: "Tap again to clear" })).toBeVisible();
+  await expect(host.page.getByRole("button", { name: "Clear", exact: true })).toBeVisible({
+    timeout: 5_000,
+  });
+  await host.context.close();
+  await guest.context.close();
+});

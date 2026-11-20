@@ -2,7 +2,7 @@
 import type { RoomInfo } from "../shared/protocol";
 
 export async function createRoom(): Promise<string> {
-  const res = await fetch("/api/rooms", { method: "POST" });
+  const res = await reach("/api/rooms", { method: "POST" });
   const body = (await res.json()) as { code?: string; error?: string };
   if (!res.ok || !body.code) throw new Error(body.error ?? `Server said ${res.status}`);
   return body.code;
@@ -10,11 +10,22 @@ export async function createRoom(): Promise<string> {
 
 /** Null when the room does not exist. Throws on other failures. */
 export async function getRoomInfo(code: string): Promise<RoomInfo | null> {
-  const res = await fetch(`/api/rooms/${encodeURIComponent(code)}`);
+  const res = await reach(`/api/rooms/${encodeURIComponent(code)}`);
   if (res.status === 404) return null;
   const body = (await res.json()) as RoomInfo & { error?: string };
   if (!res.ok) throw new Error(body.error ?? `Server said ${res.status}`);
   return body;
+}
+
+/** fetch, with a plain-words error when the network itself fails. */
+async function reach(url: string, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init);
+  } catch (err) {
+    throw new Error("Could not reach the server. Check your connection and try again.", {
+      cause: err,
+    });
+  }
 }
 
 export function roomSocketUrl(code: string): string {

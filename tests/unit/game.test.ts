@@ -20,6 +20,7 @@ import {
   isCorrectGuess,
   join,
   kick,
+  leave,
   knowerIds,
   nextDeadline,
   playAgain,
@@ -420,5 +421,40 @@ describe("stored state from an older version", () => {
     startGame(upgraded, ids[0]!, T0, rng0);
     expect(upgraded.wordChoices).toHaveLength(3);
     expect(upgraded.settings.wordMode).toBe("normal");
+  });
+});
+
+describe("gap fixes", () => {
+  it("numbers a second player with a name already taken", () => {
+    const { s } = setup(["Ben"]);
+    join(s, { token: "token-other-xxxxxxxxx", name: "ben", avatar }, T0, () => "p9");
+    expect(s.players.map((p) => p.name)).toEqual(["Ben", "ben 2"]);
+  });
+
+  it("keeps a numbered name within the length limit", () => {
+    const long = "A".repeat(20);
+    const { s } = setup([long]);
+    join(s, { token: "token-other-xxxxxxxxx", name: long, avatar }, T0, () => "p9");
+    expect(s.players[1]!.name).toBe(`${"A".repeat(18)} 2`);
+  });
+
+  it("does not renumber a player who reconnects under their own name", () => {
+    const { s, ids } = setup(["Ana", "Ben"]);
+    disconnect(s, ids[1]!, T0);
+    join(s, { token: "token-Ben-xxxxxxxxxx", name: "Ben", avatar }, T0, () => "x");
+    expect(s.players[1]!.name).toBe("Ben");
+  });
+
+  it("frees the seat at once when a player leaves on purpose", () => {
+    const { s, ids } = setup();
+    const fx = leave(s, ids[2]!, T0, rng0);
+    expect(s.players.map((p) => p.id)).not.toContain(ids[2]);
+    expect(fx.chat[0]!.line.text).toBe("Cy left.");
+  });
+
+  it("passes the host role on at once when the host leaves on purpose", () => {
+    const { s, ids } = setup();
+    leave(s, ids[0]!, T0, rng0);
+    expect(s.hostId).toBe(ids[1]);
   });
 });

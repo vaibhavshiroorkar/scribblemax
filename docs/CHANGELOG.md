@@ -5,6 +5,10 @@ Open work is in [PENDING](PENDING.md); reasons are in [DECISIONS](DECISIONS.md).
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.3.0 (2026-11-20): Options, avatars, words, phones
+
 - Lobby options: word count (the drawer picks from 1 to 5 words), hints
   (0 to 5 letters revealed), and word mode (normal, or hidden: guessers see
   no blanks or letter count).
@@ -35,8 +39,17 @@ Open work is in [PENDING](PENDING.md); reasons are in [DECISIONS](DECISIONS.md).
   Android.
 - Phone tests in CI: Playwright on WebKit (iPhone 13) and Chromium (Pixel 7),
   6 tests each.
-- Color scheme and font demos for the owner to pick from
-  (docs/design/color-schemes.html).
+- Display font is now Lilita One (chunky and easy to read) in place of the
+  handwritten Gochi Hand; colors stay Sketchbook. Picked from the demos in
+  docs/design/color-schemes.html.
+- Leave lobby (and Leave on the game-over card) frees your seat at once.
+- A second player with a taken name becomes "Ben 2".
+- An expired room says so instead of reconnecting forever; a refused join
+  (room full) says why instead of hanging on "Joining".
+- Clearing the drawing takes a second tap, since clear cannot be undone.
+- Plain-words network errors, with Try again on the join page.
+- Android phones buzz when it is your turn to pick a word.
+- 20 phone tests (10 each on WebKit and Chromium).
 
 ## 0.2.0 (2026-11-20): Mobile UI
 

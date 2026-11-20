@@ -126,6 +126,14 @@ Playwright script; not yet in CI).
   closest check to a real iPhone without one. Pinned to 1.65.0, the newest
   release over two weeks old on 2026-11-20.
 
+## 2026-11-20: Sketchbook colors, Lilita One display font
+
+The owner rejected all four demo schemes as wholes ("keep sketchbook with
+chalkboard fonts"): colors stay Sketchbook, and the display face becomes
+Lilita One, from the Chalkboard demo, with Nunito for body text as before.
+Gochi Hand was hard to read in word choices and blanks. Demos:
+docs/design/color-schemes.html.
+
 ## 2026-11-20: Stroke batching every 50 ms
 
 The drawer paints each segment locally at once and sends points in batches

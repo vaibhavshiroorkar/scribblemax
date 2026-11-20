@@ -116,6 +116,8 @@ export const clientMessageSchema = z.discriminatedUnion("t", [
   z.object({ t: z.literal("draw"), ops: z.array(drawOpSchema).min(1).max(MAX_OPS_PER_MESSAGE) }),
   z.object({ t: z.literal("kick"), playerId: z.string().max(32) }),
   z.object({ t: z.literal("playAgain") }),
+  /** Leave on purpose: the seat is freed at once. */
+  z.object({ t: z.literal("leave") }),
 ]);
 export type ClientMessage = z.infer<typeof clientMessageSchema>;
 

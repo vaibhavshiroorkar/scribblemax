@@ -156,6 +156,12 @@ export class Room extends DurableObject<Env> {
         case "playAgain":
           G.playAgain(game, playerId);
           break;
+        case "leave":
+          fx = G.leave(game, playerId, now, Math.random);
+          // Detach first, so the close that follows is not read as "stepped away".
+          setAttachment(ws, { playerId: null });
+          ws.close(1000, "Left");
+          break;
       }
       await this.commit(fx, before);
     } catch (err) {

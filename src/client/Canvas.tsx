@@ -175,7 +175,18 @@ export function Canvas({ room, canDraw }: Props) {
     renderAll(c, room.getCanvas());
   };
 
+  // Clear cannot be undone, and the trash icon sits next to undo on a small
+  // screen, so the first tap only arms it.
+  const [clearArmed, setClearArmed] = useState(false);
+  useEffect(() => {
+    if (!clearArmed) return;
+    const t = setTimeout(() => setClearArmed(false), 2500);
+    return () => clearTimeout(t);
+  }, [clearArmed]);
+
   const clear = () => {
+    if (!clearArmed) return setClearArmed(true);
+    setClearArmed(false);
     const c = ctx();
     if (!c) return;
     send([{ k: "clear" }]);
@@ -274,7 +285,13 @@ export function Canvas({ room, canDraw }: Props) {
               onClick={() => setTool("fill")}
             />
             <ToolButton label="Undo" icon={<UndoIcon />} onClick={undo} />
-            <ToolButton label="Clear" icon={<ClearIcon />} onClick={clear} />
+            <ToolButton
+              label={clearArmed ? "Tap again to clear" : "Clear"}
+              icon={<ClearIcon />}
+              active={clearArmed}
+              warn={clearArmed}
+              onClick={clear}
+            />
           </div>
         </div>
       )}
@@ -297,11 +314,12 @@ function ToolButton(props: {
   label: string;
   icon: preact.ComponentChildren;
   active?: boolean;
+  warn?: boolean;
   onClick: () => void;
 }) {
   return (
     <button
-      class={`tool ${props.active ? "active" : ""}`}
+      class={`tool ${props.active ? "active" : ""} ${props.warn ? "warn" : ""}`}
       aria-label={props.label}
       aria-pressed={props.active}
       title={props.label}

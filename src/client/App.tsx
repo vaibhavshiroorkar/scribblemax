@@ -96,15 +96,18 @@ function RoomRoute({ code, goHome }: { code: string; goHome: () => void }) {
   );
   const [info, setInfo] = useState<RoomInfo | null | "loading" | "error">("loading");
 
+  const [attempt, setAttempt] = useState(0);
+
   useEffect(() => {
     if (!isRoomCode(code)) return setInfo(null);
+    setInfo("loading");
     getRoomInfo(code)
       .then(setInfo)
       .catch((err) => {
         console.error("room info failed", err);
         setInfo("error");
       });
-  }, [code]);
+  }, [code, attempt]);
 
   if (profile) return <RoomScreen code={code} profile={profile} goHome={goHome} />;
 
@@ -114,7 +117,12 @@ function RoomRoute({ code, goHome }: { code: string; goHome: () => void }) {
       <div class="card home-card">
         {info === "loading" && <p>Looking up room {code}...</p>}
         {info === "error" && (
-          <p class="error">Could not reach the server. Check your connection.</p>
+          <>
+            <p class="error">Could not reach the server. Check your connection.</p>
+            <button class="btn" onClick={() => setAttempt((n) => n + 1)}>
+              Try again
+            </button>
+          </>
         )}
         {info === null && (
           <>

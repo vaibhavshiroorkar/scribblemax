@@ -14,6 +14,7 @@ import { inviteUrl } from "./api";
 interface Props {
   view: RoomView;
   send: (m: ClientMessage) => void;
+  onLeave: () => void;
 }
 
 const range = (min: number, max: number, step = 1) =>
@@ -21,7 +22,7 @@ const range = (min: number, max: number, step = 1) =>
 
 const DRAW_TIMES = [30, 45, 60, 80, 100, 120, 150, 180, 240];
 
-export function Lobby({ view, send }: Props) {
+export function Lobby({ view, send, onLeave }: Props) {
   const isHost = view.you === view.hostId;
   const st = view.settings;
   const patch = (p: SettingsPatch) => send({ t: "settings", patch: p });
@@ -166,6 +167,9 @@ export function Lobby({ view, send }: Props) {
       </section>
 
       <div class="start-row">
+        <button class="btn ghost" type="button" onClick={onLeave}>
+          Leave lobby
+        </button>
         <p class="hint-text">
           {totalWords} words in play.{" "}
           {totalWords < MIN_WORDS_TO_START && <b>Need at least {MIN_WORDS_TO_START}.</b>}

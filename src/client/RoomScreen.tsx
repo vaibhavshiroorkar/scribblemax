@@ -4,7 +4,8 @@ import { Chat } from "./Chat";
 import { Lobby } from "./Lobby";
 import { Players } from "./Players";
 import { TopBar } from "./TopBar";
-import type { Profile } from "./identity";
+import { forgetRoom, type Profile } from "./identity";
+import { useEffect } from "preact/hooks";
 import { useRoom, type Status } from "./useRoom";
 import { useAppHeight } from "./viewport";
 import { useWakeLock } from "./wakeLock";
@@ -17,7 +18,7 @@ const STATUS_TEXT: Partial<Record<Status, string>> = {
 const END_TEXT: Partial<Record<Status, string>> = {
   kicked: "The host removed you from this room.",
   replaced: "You opened this room in another tab. This tab is now idle.",
-  gone: "This room has closed.",
+  gone: "This room has closed or expired.",
 };
 
 export function RoomScreen(props: { code: string; profile: Profile; goHome: () => void }) {
@@ -26,7 +27,21 @@ export function RoomScreen(props: { code: string; profile: Profile; goHome: () =
   useAppHeight();
   useWakeLock(!!view && view.phase !== "lobby");
 
-  const ended = END_TEXT[status];
+  const ended = status === "refused" ? (room.refusal ?? "Could not join.") : END_TEXT[status];
+
+  /** Leave on purpose: the server frees the seat, then we go home. */
+  const leave = () => {
+    send({ t: "leave" });
+    forgetRoom(props.code);
+    props.goHome();
+  };
+
+  // Android can buzz when it is your turn to pick a word (iOS has no
+  // vibration API for web pages), so a player looking away notices.
+  const myTurn = view?.phase === "choosing" && view.drawerId === view.you;
+  useEffect(() => {
+    if (myTurn) navigator.vibrate?.([120, 80, 120]);
+  }, [myTurn]);
   if (ended) {
     return (
       <main class="home">
@@ -66,14 +81,14 @@ export function RoomScreen(props: { code: string; profile: Profile; goHome: () =
             </aside>
             <section class="stage">
               {view.phase === "lobby" ? (
-                <Lobby view={view} send={send} />
+                <Lobby view={view} send={send} onLeave={leave} />
               ) : (
                 <div class="board-wrap">
                   <Canvas
                     room={room}
                     canDraw={view.phase === "drawing" && view.drawerId === view.you}
                   />
-                  <BoardOverlay view={view} send={send} />
+                  <BoardOverlay view={view} send={send} onLeave={leave} />
                 </div>
               )}
             </section>

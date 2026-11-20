@@ -14,16 +14,7 @@ Unreleased section of [CHANGELOG](CHANGELOG.md) in the same commit.
       each: the keyboard handling was only tested by shrinking an emulated
       browser window, not with a real on-screen keyboard.
 
-## In progress
-
-- [ ] **Gap sweep** (asked 2026-11-20): review the whole app for missing
-      states, broken edges and rough spots; fix or list each one.
-- [ ] **Pick a color scheme and font** (owner): four directions are drawn
-      in [design/color-schemes.html](design/color-schemes.html), each with its
-      own display font, which also settles the request for a more readable
-      font than the handwritten one. Apply the pick once chosen.
-
-## Next milestone: hardening (0.3.0)
+## Next milestone: hardening (0.4.0)
 
 - [ ] Measure the request count of one real game in the Cloudflare dashboard
       and replace the budget estimate in DECISIONS with the number.
@@ -40,8 +31,11 @@ Unreleased section of [CHANGELOG](CHANGELOG.md) in the same commit.
       cap is hit, instead of a generic failure.
 - [ ] Per-IP rate limit on room creation (SECURITY: free-tier exhaustion).
 
-## Game features (0.4.0 and later)
+## Game features (0.5.0 and later)
 
+- [ ] Away players count toward max players for 30 min, so a room can look
+      full. Possible fix: let a new player take an away seat's place when the
+      room is full. For now the host can kick away players.
 - [ ] Vote-kick (majority), alongside the host kick that exists now.
 - [ ] Sound effects (correct guess, tick in last 10 s), with a mute toggle.
 - [ ] Test the silent dead-socket recovery (heartbeat) on a real phone:

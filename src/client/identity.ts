@@ -46,6 +46,17 @@ export function hasEntered(code: string): boolean {
   return read(sessionStorage, `smx.entered.${code}`) === "1";
 }
 
+/** After leaving on purpose: the next visit shows the join card and takes a new seat. */
+export function forgetRoom(code: string): void {
+  for (const key of [`smx.entered.${code}`, `smx.seat.${code}`]) {
+    try {
+      sessionStorage.removeItem(key);
+    } catch (err) {
+      console.warn(`storage remove failed for ${key}`, err);
+    }
+  }
+}
+
 export function markEntered(code: string): void {
   write(sessionStorage, `smx.entered.${code}`, "1");
 }

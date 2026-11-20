@@ -8,10 +8,11 @@
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import { applyOps } from "../shared/drawing";
 import type { ChatLine, ClientMessage, DrawOp, RoomView, ServerMessage } from "../shared/protocol";
-import { roomSocketUrl } from "./api";
+import { getRoomInfo, roomSocketUrl } from "./api";
 import { seatToken, type Profile } from "./identity";
 
-export type Status = "connecting" | "open" | "reconnecting" | "kicked" | "replaced" | "gone";
+export type Status =
+  "connecting" | "open" | "reconnecting" | "kicked" | "replaced" | "gone" | "refused";
 
 /** "reset" replaces the whole canvas; "ops" appends to it. */
 export type CanvasEvent = { kind: "reset"; ops: DrawOp[] } | { kind: "ops"; ops: DrawOp[] };
@@ -38,6 +39,8 @@ export function useRoom(code: string, profile: Profile) {
   const [chat, setChat] = useState<ChatLine[]>([]);
   const [status, setStatus] = useState<Status>("connecting");
   const [error, setError] = useState<string | null>(null);
+  /** Why the server refused to seat us (room full...), shown instead of the game. */
+  const [refusal, setRefusal] = useState<string | null>(null);
   /** serverTime - localTime, so countdowns agree across devices. */
   const [clockOffset, setClockOffset] = useState(0);
   const wsRef = useRef<WebSocket | null>(null);
@@ -57,6 +60,7 @@ export function useRoom(code: string, profile: Profile) {
     const handle = (msg: ServerMessage) => {
       switch (msg.t) {
         case "view":
+          seated = true;
           setView(msg.view);
           setClockOffset(msg.view.serverNow - Date.now());
           break;
@@ -70,6 +74,15 @@ export function useRoom(code: string, profile: Profile) {
           emitCanvas({ kind: "reset", ops: msg.ops });
           break;
         case "error":
+          // An error before the first view means the join itself was
+          // refused (room full, say). Show it instead of "Joining..." forever.
+          if (!seated) {
+            stopped = true;
+            setRefusal(msg.message);
+            setStatus("refused");
+            wsRef.current?.close(1000, "refused");
+            break;
+          }
           setError(msg.message);
           clearTimeout(toastTimer);
           toastTimer = setTimeout(() => setError(null), ERROR_TOAST_MS);
@@ -82,6 +95,7 @@ export function useRoom(code: string, profile: Profile) {
     };
 
     let lastHeard = Date.now();
+    let seated = false;
 
     /** Drop the current socket without triggering the backoff path, then dial again now. */
     const reconnectNow = (why: string) => {
@@ -160,6 +174,18 @@ export function useRoom(code: string, profile: Profile) {
         const delay = Math.min(MAX_BACKOFF_MS, 500 * 2 ** attempt++);
         console.info(`socket closed (${e.code}); reconnecting in ${delay} ms`);
         retryTimer = setTimeout(connect, delay);
+        // From the second failure on, ask whether the room still exists: an
+        // expired room refuses the socket, and retrying would loop forever.
+        if (attempt >= 2) {
+          getRoomInfo(code)
+            .then((info) => {
+              if (info !== null || stopped) return;
+              stopped = true;
+              clearTimeout(retryTimer);
+              setStatus("gone");
+            })
+            .catch((err) => console.warn("room check failed; still retrying", err));
+        }
       };
     };
 
@@ -200,7 +226,18 @@ export function useRoom(code: string, profile: Profile) {
 
   const getCanvas = useCallback(() => canvasHistory.current, []);
 
-  return { view, chat, status, error, clockOffset, send, onCanvas, drawLocal, getCanvas };
+  return {
+    view,
+    chat,
+    status,
+    error,
+    refusal,
+    clockOffset,
+    send,
+    onCanvas,
+    drawLocal,
+    getCanvas,
+  };
 }
 
 export type RoomHandle = ReturnType<typeof useRoom>;

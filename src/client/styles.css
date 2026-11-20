@@ -1,5 +1,5 @@
 /* Scribblemax: sketchbook look. Cream ruled paper, ink outlines, offset
-   "sticker" shadows, a handwritten display face for words and titles. */
+   "sticker" shadows, and the chunky Lilita One display face for words and titles. */
 
 :root {
   --paper: #fdf8ee;
@@ -16,7 +16,7 @@
   --knowers-bg: #fff4cc;
   --shadow: 4px 4px 0 var(--ink);
   --radius: 14px;
-  --display: "Gochi Hand", "Comic Sans MS", cursive;
+  --display: "Lilita One", "Nunito", system-ui, sans-serif;
   --body: "Nunito", system-ui, sans-serif;
   color-scheme: light;
 }
@@ -141,6 +141,17 @@ textarea {
 .btn.primary {
   background: var(--primary);
   color: var(--primary-ink);
+}
+
+.btn {
+  white-space: nowrap;
+}
+
+.btn.ghost {
+  background: transparent;
+  box-shadow: none;
+  border-color: var(--ink-soft);
+  color: var(--ink-soft);
 }
 
 .btn.big {
@@ -761,6 +772,11 @@ button:focus-visible {
   background: currentColor;
 }
 
+.tool.warn {
+  background: var(--warn);
+  color: #fff;
+}
+
 .size.active,
 .tool.active {
   background: var(--accent);
@@ -907,6 +923,13 @@ button:focus-visible {
   font-family: var(--display);
   font-size: 1.4rem;
   font-weight: 400;
+}
+
+.overlay-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
 }
 
 .turn-points {
@@ -1380,8 +1403,17 @@ label {
     flex-wrap: nowrap;
   }
 
+  .start-row {
+    flex-wrap: wrap;
+    row-gap: 0.4rem;
+  }
+
+  /* Word count on its own line above the two buttons. */
   .start-row .hint-text {
     font-size: 0.85rem;
+    flex-basis: 100%;
+    order: -1;
+    margin: 0;
   }
 }
 

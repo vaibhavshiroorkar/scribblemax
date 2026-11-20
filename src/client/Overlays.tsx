@@ -5,12 +5,13 @@ import { Avatar } from "./Avatar";
 interface Props {
   view: RoomView;
   send: (m: ClientMessage) => void;
+  onLeave?: () => void;
 }
 
-export function BoardOverlay({ view, send }: Props) {
+export function BoardOverlay({ view, send, onLeave }: Props) {
   if (view.phase === "choosing") return <Choosing view={view} send={send} />;
   if (view.phase === "turnEnd") return <TurnEnd view={view} />;
-  if (view.phase === "gameOver") return <GameOver view={view} send={send} />;
+  if (view.phase === "gameOver") return <GameOver view={view} send={send} onLeave={onLeave} />;
   return null;
 }
 
@@ -75,7 +76,7 @@ function TurnEnd({ view }: { view: RoomView }) {
   );
 }
 
-function GameOver({ view, send }: Props) {
+function GameOver({ view, send, onLeave }: Props) {
   const ranked = [...view.players].sort((a, b) => b.score - a.score);
   const podium = ranked.slice(0, 3);
   return (
@@ -102,9 +103,16 @@ function GameOver({ view, send }: Props) {
           </ol>
         )}
         {/* Anyone can take the room back to the lobby, so nobody waits on the host. */}
-        <button class="btn primary big" onClick={() => send({ t: "playAgain" })}>
-          Back to lobby
-        </button>
+        <div class="overlay-actions">
+          <button class="btn primary big" onClick={() => send({ t: "playAgain" })}>
+            Back to lobby
+          </button>
+          {onLeave && (
+            <button class="btn ghost" onClick={onLeave}>
+              Leave
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );
