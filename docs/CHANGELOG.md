@@ -5,7 +5,9 @@ Open work is in [PENDING](PENDING.md); reasons are in [DECISIONS](DECISIONS.md).
 
 ## Unreleased
 
-Nothing yet.
+- Word packs are one dropdown in the lobby: a summary line when closed
+  ("General, Animals +1 more", 18+ badge when NSFW is on), a scrolling
+  checklist when open. The grid of 17 packs took over the screen.
 
 ## 0.4.0 (2026-11-20): Bigger board, difficulty, voice chat
 

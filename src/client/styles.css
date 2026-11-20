@@ -1234,23 +1234,77 @@ button:focus-visible {
   font-weight: 700;
 }
 
-.packs {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 0.5rem;
+/* Word packs: a dropdown. Closed, one summary line; open, a checklist that
+   scrolls past about eight rows. */
+.pack-select {
+  position: relative;
 }
 
-.packs.muted {
+.pack-select.muted {
   opacity: 0.5;
+}
+
+.pack-select summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.45rem 0.75rem;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--card);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pack-select summary::-webkit-details-marker {
+  display: none;
+}
+
+.pack-summary {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.chevron {
+  margin-left: auto;
+  flex: none;
+  width: 0;
+  height: 0;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 7px solid var(--ink);
+  transition: transform 0.15s;
+}
+
+.pack-select[open] .chevron {
+  transform: rotate(180deg);
+}
+
+.pack-menu {
+  margin-top: 6px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--card);
+  max-height: 20rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .pack {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  border: 2px solid var(--ink);
-  border-radius: 10px;
-  padding: 0.4rem 0.6rem;
+  gap: 0.6rem;
+  min-height: 40px;
+  padding: 0.3rem 0.5rem;
+  border-radius: 8px;
   cursor: pointer;
 }
 
@@ -1259,13 +1313,16 @@ button:focus-visible {
   font-weight: 700;
 }
 
+.pack small {
+  font-variant-numeric: tabular-nums;
+}
+
 .pack:has(input:checked) {
   background: var(--good-bg);
 }
 
-.pack.adult {
-  border-style: dashed;
-  border-color: var(--warn);
+.pack.adult span {
+  color: var(--warn);
 }
 
 .custom-words {

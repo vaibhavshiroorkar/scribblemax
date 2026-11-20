@@ -12,6 +12,12 @@ Unreleased section of [CHANGELOG](CHANGELOG.md) in the same commit.
       each: the keyboard handling was only tested by shrinking an emulated
       browser window, not with a real on-screen keyboard.
 
+## In progress
+
+- [ ] **Host survives refreshes** (reported 2026-11-20): seat tied to the
+      browser (localStorage), not the tab; the room's owner gets the host
+      role back on return; no chat noise for quick refreshes.
+
 ## Next milestone: hardening (0.5.0)
 
 - [ ] Measure the request count of one real game in the Cloudflare dashboard

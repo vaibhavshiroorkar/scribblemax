@@ -292,3 +292,30 @@ test("two phones in voice chat connect and hear each other", async ({ browser },
   await host.context.close();
   await guest.context.close();
 });
+
+test("word packs are one dropdown that summarises the choice", async ({ browser }, info) => {
+  const { host, guest } = await hostAndGuest(browser, phone(info));
+  const select = host.page.locator(".pack-select");
+  const summary = select.locator("summary");
+  await expect(summary).toContainText("General");
+  await expect(select.locator(".pack-menu")).toBeHidden();
+
+  const before = await host.page.locator(".start-row .hint-text").innerText();
+  await summary.click();
+  await select.getByLabel(/Animals/).check();
+  await select.getByLabel(/NSFW/).check();
+  await expect(summary).toContainText("General, Animals +1 more");
+  await expect(summary.locator(".badge-18")).toBeVisible();
+  await expect(host.page.locator(".start-row .hint-text")).not.toHaveText(before);
+
+  // Tapping outside closes it.
+  await host.page.locator(".invite h2").click();
+  await expect(select.locator(".pack-menu")).toBeHidden();
+  // Everyone else sees the same summary, read-only.
+  await expect(guest.page.locator(".pack-select summary")).toContainText(
+    "General, Animals +1 more",
+  );
+
+  await host.context.close();
+  await guest.context.close();
+});

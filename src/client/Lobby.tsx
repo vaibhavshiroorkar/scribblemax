@@ -1,6 +1,6 @@
 // The pre-game screen: invite link, settings (host edits, others watch),
 // word packs and the start button.
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import {
   LIMITS,
   type ClientMessage,
@@ -157,26 +157,7 @@ export function Lobby({ view, send, onLeave }: Props) {
         )}
 
         <h3>Word packs</h3>
-        <div class={`packs ${st.customOnly ? "muted" : ""}`}>
-          {PACK_IDS.map((id) => {
-            const pack = PACKS[id];
-            return (
-              <label key={id} class={`pack ${pack.adult ? "adult" : ""}`}>
-                <input
-                  type="checkbox"
-                  disabled={!isHost || st.customOnly}
-                  checked={st.packs.includes(id)}
-                  onChange={(e) => togglePack(id, e.currentTarget.checked)}
-                />
-                <span>
-                  {pack.label}
-                  {pack.adult && <span class="badge-18">18+</span>}
-                </span>
-                <small>{packWords(id, st.difficulty).length}</small>
-              </label>
-            );
-          })}
-        </div>
+        <PackSelect settings={st} isHost={isHost} onToggle={togglePack} />
 
         <h3>Custom words</h3>
         {isHost ? (
@@ -279,5 +260,69 @@ function InviteCard({ code }: { code: string }) {
         )}
       </div>
     </section>
+  );
+}
+
+/**
+ * Word packs as one dropdown: a summary line when closed, a scrolling
+ * checklist when open. Seventeen packs as a grid took over the lobby,
+ * especially on phones.
+ */
+function PackSelect(props: {
+  settings: RoomView["settings"];
+  isHost: boolean;
+  onToggle: (id: PackId, on: boolean) => void;
+}) {
+  const { settings: st, isHost, onToggle } = props;
+  const ref = useRef<HTMLDetailsElement>(null);
+
+  // Close when tapping anywhere outside the dropdown.
+  useEffect(() => {
+    const onDown = (e: PointerEvent) => {
+      const d = ref.current;
+      if (d?.open && !d.contains(e.target as Node)) d.open = false;
+    };
+    document.addEventListener("pointerdown", onDown);
+    return () => document.removeEventListener("pointerdown", onDown);
+  }, []);
+
+  const names = PACK_IDS.filter((id) => st.packs.includes(id)).map((id) => PACKS[id].label);
+  const summary = st.customOnly
+    ? "Custom words only"
+    : names.length === 0
+      ? "No packs chosen"
+      : names.length <= 2
+        ? names.join(", ")
+        : `${names.slice(0, 2).join(", ")} +${names.length - 2} more`;
+  const adultOn = !st.customOnly && st.packs.includes("nsfw");
+
+  return (
+    <details ref={ref} class={`pack-select ${st.customOnly ? "muted" : ""}`}>
+      <summary aria-label={`Word packs: ${names.join(", ") || "none"}`}>
+        <span class="pack-summary">{summary}</span>
+        {adultOn && <span class="badge-18">18+</span>}
+        <span class="chevron" aria-hidden="true" />
+      </summary>
+      <div class="pack-menu" role="group" aria-label="Word packs">
+        {PACK_IDS.map((id) => {
+          const pack = PACKS[id];
+          return (
+            <label key={id} class={`pack ${pack.adult ? "adult" : ""}`}>
+              <input
+                type="checkbox"
+                disabled={!isHost || st.customOnly}
+                checked={st.packs.includes(id)}
+                onChange={(e) => onToggle(id, e.currentTarget.checked)}
+              />
+              <span>
+                {pack.label}
+                {pack.adult && <span class="badge-18">18+</span>}
+              </span>
+              <small>{packWords(id, st.difficulty).length}</small>
+            </label>
+          );
+        })}
+      </div>
+    </details>
   );
 }
