@@ -66,7 +66,12 @@ describe("protocol validation", () => {
     ["empty chat", { t: "chat", text: "   " }],
     [
       "long name",
-      { t: "join", token: "x".repeat(20), name: "n".repeat(21), avatar: { color: 0, face: 0 } },
+      {
+        t: "join",
+        token: "x".repeat(20),
+        name: "n".repeat(21),
+        avatar: { color: 0, eyes: 0, mouth: 0, extra: 0 },
+      },
     ],
     ["unknown type", { t: "hack" }],
   ])("rejects %s", (_label, msg) => {

@@ -36,11 +36,18 @@ export const EraserIcon = () => (
   </Icon>
 );
 
+/** A tipped paint bucket with a handle, and a drop falling from it. */
 export const FillIcon = () => (
   <Icon>
-    <path d="M5 11l7-7 7 7-7 7z" />
-    <path d="M5 11h14" />
-    <path d="M20 16c0 1.5-1 2.5-1 3.5a1 1 0 0 0 2 0c0-1-1-2-1-3.5z" />
+    <g transform="rotate(-28 11 13)">
+      <path d="M5 9.5h12l-1.4 9.2a2 2 0 0 1-2 1.8H8.4a2 2 0 0 1-2-1.8z" />
+      <path d="M7.5 9.5c0-4.2 7-4.2 7 0" />
+    </g>
+    <path
+      d="M19.5 14.5c1.2 1.6 2 2.8 2 3.8a2 2 0 0 1-4 0c0-1 .8-2.2 2-3.8z"
+      fill="currentColor"
+      stroke="none"
+    />
   </Icon>
 );
 

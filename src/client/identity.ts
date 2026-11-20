@@ -4,8 +4,7 @@
 //     refresh keeps your seat but a second tab joins as a second player.
 // Storage can be unavailable (private mode, blocked site data). Every access
 // is wrapped: the game must still work, just without remembering anything.
-import type { Avatar } from "../shared/avatar";
-import { AVATAR_COLORS, AVATAR_FACES } from "../shared/avatar";
+import { upgradeAvatar, type Avatar } from "../shared/avatar";
 
 export interface Profile {
   name: string;
@@ -19,7 +18,9 @@ export function loadProfile(): Profile | null {
   if (!raw) return null;
   try {
     const p = JSON.parse(raw) as Profile;
-    return typeof p.name === "string" && p.avatar ? p : null;
+    if (typeof p.name !== "string" || !p.avatar) return null;
+    // Profiles saved by version 0.1 have the old { color, face } avatar.
+    return { name: p.name, avatar: upgradeAvatar(p.avatar) };
   } catch {
     console.warn("ignoring unreadable saved profile");
     return null;
@@ -28,13 +29,6 @@ export function loadProfile(): Profile | null {
 
 export function saveProfile(p: Profile): void {
   write(localStorage, PROFILE_KEY, JSON.stringify(p));
-}
-
-export function randomAvatar(): Avatar {
-  return {
-    color: Math.floor(Math.random() * AVATAR_COLORS.length),
-    face: Math.floor(Math.random() * AVATAR_FACES),
-  };
 }
 
 /** The secret seat token for `code` in this tab, created on first use. */
@@ -54,6 +48,28 @@ export function hasEntered(code: string): boolean {
 
 export function markEntered(code: string): void {
   write(sessionStorage, `smx.entered.${code}`, "1");
+}
+
+const COLORS_KEY = "smx.colors";
+export const MAX_RECENT_COLORS = 7;
+
+/** Custom colors this browser picked before, newest first. */
+export function loadRecentColors(): string[] {
+  const raw = read(localStorage, COLORS_KEY);
+  if (!raw) return [];
+  try {
+    const list = JSON.parse(raw) as unknown;
+    return Array.isArray(list)
+      ? list.filter((c): c is string => typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c))
+      : [];
+  } catch {
+    console.warn("ignoring unreadable saved colors");
+    return [];
+  }
+}
+
+export function saveRecentColors(colors: string[]): void {
+  write(localStorage, COLORS_KEY, JSON.stringify(colors.slice(0, MAX_RECENT_COLORS)));
 }
 
 function read(store: Storage, key: string): string | null {

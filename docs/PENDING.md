@@ -24,6 +24,17 @@ Unreleased section of [CHANGELOG](CHANGELOG.md) in the same commit.
 - [ ] **New bucket icon** for the fill tool (asked 2026-11-20).
 - [ ] **Gap sweep** (asked 2026-11-20): review the whole app for missing
       states, broken edges and rough spots; fix or list each one.
+- [ ] **Readable display font** (asked 2026-11-20): replace the handwritten
+      face, which is hard to read in word choices and titles.
+- [ ] **Many more words** (asked 2026-11-20): grow every pack several times
+      over and add new themed packs.
+- [ ] **Keep players who step away** (asked 2026-11-20): a phone in the
+      background must not lose its seat, score, host role or turn. Grace
+      periods instead of instant consequences.
+- [ ] **Anyone can return to the lobby after a game** (asked 2026-11-20),
+      not only the host.
+- [ ] **Color scheme demos** (asked 2026-11-20): a few palettes (and display
+      fonts) shown side by side for the owner to pick; then apply the pick.
 - [ ] **iOS and Android pass** (asked 2026-11-20): no input zoom on iOS,
       autocorrect off in the guess box, no pull-to-refresh or bounce while
       drawing, instant reconnect when the phone wakes, dead-socket detection,

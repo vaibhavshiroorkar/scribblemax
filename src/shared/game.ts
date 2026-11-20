@@ -8,7 +8,7 @@
 // Phase flow (see docs/ARCHITECTURE.md for the diagram):
 //   lobby -> choosing -> drawing -> turnEnd -> choosing ... -> gameOver -> lobby
 
-import type { Avatar } from "./avatar";
+import { upgradeAvatar, type Avatar } from "./avatar";
 import type { ChatLine, Phase, PublicPlayer, RoomView, SettingsPatch, WordMode } from "./protocol";
 import type { TurnEndReason } from "./protocol";
 import { buildWordPool, MIN_WORDS_TO_START, parseCustomWords, type PackId } from "./words";
@@ -108,6 +108,7 @@ export const DEFAULT_SETTINGS: Settings = {
  */
 export function upgradeState(s: GameState): GameState {
   s.settings = { ...structuredClone(DEFAULT_SETTINGS), ...s.settings };
+  for (const p of s.players) p.avatar = upgradeAvatar(p.avatar);
   return s;
 }
 

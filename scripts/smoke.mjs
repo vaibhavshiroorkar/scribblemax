@@ -40,7 +40,11 @@ class Bot {
       this.ws.addEventListener("open", resolve, { once: true });
       this.ws.addEventListener("error", () => reject(new Error(`${this.name}: socket error`)));
     });
-    this.send({ t: "join", token: this.token, name: this.name, avatar: { color: 1, face: 2 } });
+    // Ana sends the current avatar shape; the others send the version 0.1
+    // shape, so the server's legacy path is exercised too.
+    const avatar =
+      this.name === "Ana" ? { color: 1, eyes: 7, mouth: 3, extra: 2 } : { color: 1, face: 2 };
+    this.send({ t: "join", token: this.token, name: this.name, avatar });
     this.id = (await this.waitView(() => true)).you;
     return this;
   }

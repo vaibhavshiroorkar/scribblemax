@@ -5,7 +5,7 @@
 // messages are plain TypeScript types: the server is trusted.
 import { z } from "zod";
 import type { Avatar } from "./avatar";
-import { AVATAR_COLORS, AVATAR_FACES } from "./avatar";
+import { AVATAR_PARTS, upgradeAvatar } from "./avatar";
 import { PACK_IDS, type PackId } from "./words";
 
 /** Canvas size in drawing units. Every client scales this to its screen. */
@@ -41,10 +41,19 @@ const color = z.string().regex(/^#[0-9a-f]{6}$/i);
 const size = z.number().int().min(1).max(64);
 const strokeId = z.string().min(1).max(16);
 
-export const avatarSchema = z.object({
-  color: intIn(0, AVATAR_COLORS.length - 1),
-  face: intIn(0, AVATAR_FACES - 1),
-});
+/**
+ * Takes the current avatar shape or the version 0.1 one ({ color, face }),
+ * and always yields the current shape. See upgradeAvatar.
+ */
+export const avatarSchema = z
+  .object({
+    color: intIn(0, AVATAR_PARTS.color - 1),
+    eyes: intIn(0, AVATAR_PARTS.eyes - 1).optional(),
+    mouth: intIn(0, AVATAR_PARTS.mouth - 1).optional(),
+    extra: intIn(0, AVATAR_PARTS.extra - 1).optional(),
+    face: intIn(0, 5).optional(),
+  })
+  .transform(upgradeAvatar);
 
 /**
  * One drawing operation. A stroke arrives as several `line` ops that share an

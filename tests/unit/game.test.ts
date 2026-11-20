@@ -30,7 +30,7 @@ import {
 
 const T0 = 1_000_000;
 const rng0 = () => 0; // always picks the first option
-const avatar = { color: 0, face: 0 };
+const avatar = { color: 0, eyes: 0, mouth: 0, extra: 0 };
 
 function setup(names = ["Ana", "Ben", "Cy"]) {
   const s = createGame("ABC123", T0);

@@ -8,6 +8,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { BRUSH_SIZES, CANVAS_HEIGHT, CANVAS_WIDTH, type DrawOp } from "../shared/protocol";
 import { BrushIcon, ClearIcon, EraserIcon, FillIcon, UndoIcon } from "./Icons";
+import { loadRecentColors, MAX_RECENT_COLORS, saveRecentColors } from "./identity";
 import { drawPolyline, PAPER, renderAll, renderOp } from "./render";
 import type { RoomHandle } from "./useRoom";
 
@@ -46,6 +47,22 @@ export function Canvas({ room, canDraw }: Props) {
   const [size, setSize] = useState<number>(BRUSH_SIZES[1]);
   /** Phones only: the palette is a popover behind the color button. */
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [recent, setRecent] = useState<string[]>(loadRecentColors);
+
+  const pickColor = (c: string, close = true) => {
+    setColor(c);
+    if (tool === "eraser") setTool("brush"); // picking a color means "paint"; fill keeps filling
+    if (close) setPaletteOpen(false);
+  };
+
+  /** A color from the system picker: use it, and remember it as a swatch. */
+  const commitCustom = (c: string) => {
+    pickColor(c);
+    if (PALETTE.includes(c)) return;
+    const next = [c, ...recent.filter((r) => r !== c)].slice(0, MAX_RECENT_COLORS);
+    setRecent(next);
+    saveRecentColors(next);
+  };
 
   const ctx = () => canvasRef.current?.getContext("2d", { willReadFrequently: true }) ?? null;
 
@@ -194,19 +211,32 @@ export function Canvas({ room, canDraw }: Props) {
             <SizeDot size={size} />
           </button>
           <div class={`palette ${paletteOpen ? "open" : ""}`}>
-            {PALETTE.map((c) => (
+            {[...PALETTE, ...recent].map((c) => (
               <button
                 key={c}
                 class={`swatch ${c === color && tool !== "eraser" ? "active" : ""}`}
                 style={{ background: c }}
                 aria-label={`Color ${c}`}
-                onClick={() => {
-                  setColor(c);
-                  if (tool === "eraser") setTool("brush");
-                  setPaletteOpen(false);
-                }}
+                onClick={() => pickColor(c)}
               />
             ))}
+            {/* Any color: the device's own picker (iOS sheet, Android dialog).
+                The real input covers the swatch, invisible, so the tap lands
+                on it directly; iOS will not open a picker from a script. */}
+            <label
+              class={`swatch custom-swatch ${
+                !PALETTE.includes(color) && tool !== "eraser" ? "active" : ""
+              }`}
+              title="Any color"
+            >
+              <input
+                type="color"
+                value={color}
+                aria-label="Pick any color"
+                onInput={(e) => pickColor(e.currentTarget.value, false)}
+                onChange={(e) => commitCustom(e.currentTarget.value)}
+              />
+            </label>
           </div>
           <div class="sizes">
             {BRUSH_SIZES.map((s) => (
