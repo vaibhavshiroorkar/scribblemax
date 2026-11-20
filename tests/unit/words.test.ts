@@ -94,3 +94,26 @@ describe("lobby option validation", () => {
     expect(clientMessageSchema.safeParse({ t: "choose", index: 4 }).success).toBe(true);
   });
 });
+
+describe("voice message validation", () => {
+  const ok = (msg: unknown) => clientMessageSchema.safeParse(msg).success;
+  it("accepts voice state changes and the three signal kinds", () => {
+    expect(ok({ t: "voice", state: "muted" })).toBe(true);
+    expect(ok({ t: "rtc", to: "p2", signal: { kind: "offer", sdp: "v=0..." } })).toBe(true);
+    expect(ok({ t: "rtc", to: "p2", signal: { kind: "answer", sdp: "v=0..." } })).toBe(true);
+    expect(
+      ok({
+        t: "rtc",
+        to: "p2",
+        signal: { kind: "ice", candidate: "candidate:1", sdpMid: "0", sdpMLineIndex: 0 },
+      }),
+    ).toBe(true);
+  });
+  it("rejects bad states, unknown kinds and oversized descriptions", () => {
+    expect(ok({ t: "voice", state: "shouting" })).toBe(false);
+    expect(ok({ t: "rtc", to: "p2", signal: { kind: "video", sdp: "x" } })).toBe(false);
+    expect(ok({ t: "rtc", to: "p2", signal: { kind: "offer", sdp: "x".repeat(15_000) } })).toBe(
+      false,
+    );
+  });
+});

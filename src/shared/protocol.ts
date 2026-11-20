@@ -38,6 +38,37 @@ export const LIMITS = {
   hints: { min: 0, max: 5 },
 } as const;
 
+/** Voice chat: not in it, in it, or in it with the microphone muted. */
+export const VOICE_STATES = ["off", "on", "muted"] as const;
+export type VoiceState = (typeof VOICE_STATES)[number];
+
+/** Session descriptions run 2-6 KB for audio; anything near this is not real. */
+export const MAX_SDP_LENGTH = 12_000;
+
+/**
+ * WebRTC set-up messages, passed by the server between two players who are
+ * both in voice. The audio itself goes directly between phones (or through
+ * the TURN relay), never through the game server.
+ */
+export const rtcSignalSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("offer"), sdp: z.string().max(MAX_SDP_LENGTH) }),
+  z.object({ kind: z.literal("answer"), sdp: z.string().max(MAX_SDP_LENGTH) }),
+  z.object({
+    kind: z.literal("ice"),
+    candidate: z.string().max(1_000),
+    sdpMid: z.string().max(64).nullable(),
+    sdpMLineIndex: z.number().int().min(0).max(64).nullable(),
+  }),
+]);
+export type RtcSignal = z.infer<typeof rtcSignalSchema>;
+
+/** One entry of RTCConfiguration.iceServers, as sent to the browser. */
+export interface IceServer {
+  urls: string | string[];
+  username?: string;
+  credential?: string;
+}
+
 /** "hidden": guessers see no blanks, no letter count and no hints. */
 export const WORD_MODES = ["normal", "hidden"] as const;
 export type WordMode = (typeof WORD_MODES)[number];
@@ -125,6 +156,8 @@ export const clientMessageSchema = z.discriminatedUnion("t", [
   z.object({ t: z.literal("playAgain") }),
   /** Leave on purpose: the seat is freed at once. */
   z.object({ t: z.literal("leave") }),
+  z.object({ t: z.literal("voice"), state: z.enum(VOICE_STATES) }),
+  z.object({ t: z.literal("rtc"), to: z.string().max(32), signal: rtcSignalSchema }),
 ]);
 export type ClientMessage = z.infer<typeof clientMessageSchema>;
 
@@ -140,6 +173,7 @@ export interface PublicPlayer {
   connected: boolean;
   /** Guessed the word this turn. */
   guessed: boolean;
+  voice: VoiceState;
 }
 
 export interface PublicSettings {
@@ -208,6 +242,13 @@ export type ServerMessage =
   /** Full canvas history, sent on join and when a new turn clears the board. */
   | { t: "canvas"; ops: DrawOp[] }
   | { t: "error"; message: string }
+  /** Voice set-up from another player, for this player only. */
+  | { t: "rtc"; from: string; signal: RtcSignal }
+  /**
+   * Where to find routes and relays for voice. `relay` is false when no TURN
+   * key is configured: direct connections only.
+   */
+  | { t: "ice"; servers: IceServer[]; relay: boolean }
   | { t: "kicked" };
 
 /** Shape of GET /api/rooms/:code, used by the join page before connecting. */

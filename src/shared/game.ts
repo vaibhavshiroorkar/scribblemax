@@ -11,6 +11,7 @@
 import { upgradeAvatar, type Avatar } from "./avatar";
 import type { DifficultySetting } from "./difficulty";
 import { NAME_MAX_LENGTH } from "./protocol";
+import type { VoiceState } from "./protocol";
 import type { ChatLine, Phase, PublicPlayer, RoomView, SettingsPatch, WordMode } from "./protocol";
 import type { TurnEndReason } from "./protocol";
 import { buildWordPool, MIN_WORDS_TO_START, parseCustomWords, type PackId } from "./words";
@@ -42,6 +43,8 @@ export interface Player {
   score: number;
   connected: boolean;
   disconnectedAt: number | null;
+  /** Voice chat state; the audio itself never passes through the server. */
+  voice: VoiceState;
 }
 
 export interface Settings {
@@ -121,7 +124,10 @@ export const DEFAULT_SETTINGS: Settings = {
  */
 export function upgradeState(s: GameState): GameState {
   s.settings = { ...structuredClone(DEFAULT_SETTINGS), ...s.settings };
-  for (const p of s.players) p.avatar = upgradeAvatar(p.avatar);
+  for (const p of s.players) {
+    p.avatar = upgradeAvatar(p.avatar);
+    p.voice ??= "off";
+  }
   return s;
 }
 
@@ -178,6 +184,7 @@ export function join(
     score: 0,
     connected: true,
     disconnectedAt: null,
+    voice: "off",
   };
   s.players.push(player);
   s.hostId ??= player.id;
@@ -200,6 +207,13 @@ function uniqueName(s: GameState, name: string): string {
   }
 }
 
+/** Join, mute or leave voice chat. */
+export function setVoice(s: GameState, playerId: string, state: VoiceState): void {
+  const p = findPlayer(s, playerId);
+  if (!p) throw new GameError("You are not in this room.");
+  p.voice = state;
+}
+
 /** The player chose to leave: free the seat now, unlike stepping away. */
 export function leave(s: GameState, playerId: string, now: number, rng: Rng): Effects {
   const p = findPlayer(s, playerId);
@@ -220,6 +234,8 @@ export function disconnect(s: GameState, playerId: string, now: number): Effects
   if (!p || !p.connected) return fx;
   p.connected = false;
   p.disconnectedAt = now;
+  // Their audio connections died with the socket; they rejoin voice on return.
+  p.voice = "off";
   system(fx, `${p.name} stepped away.`);
   if (connectedPlayers(s).length === 0) s.emptySince = now;
   // The one immediate effect: if everyone still here has guessed, the turn
@@ -654,6 +670,7 @@ export function viewFor(s: GameState, viewerId: string, now: number): RoomView {
     score: p.score,
     connected: p.connected,
     guessed: p.id in s.guessed,
+    voice: p.voice,
   }));
   const st = s.settings;
   let word: string | null = null;

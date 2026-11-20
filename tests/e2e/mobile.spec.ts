@@ -261,3 +261,34 @@ test("clearing the drawing takes a second tap", async ({ browser }, info) => {
   await host.context.close();
   await guest.context.close();
 });
+
+test("two phones in voice chat connect and hear each other", async ({ browser }, info) => {
+  test.skip(
+    info.project.name.startsWith("iPhone"),
+    "Playwright's WebKit has no fake microphone; voice is tested on Chromium",
+  );
+  const { host, guest } = await hostAndGuest(browser, {
+    ...phone(info),
+    permissions: ["microphone"],
+  });
+  await host.page.getByRole("button", { name: "Join voice chat" }).click();
+  await guest.page.getByRole("button", { name: "Join voice chat" }).click();
+
+  // Each side sees the other in voice, with a live audio link between them.
+  const benOnHost = host.page.locator('.player[data-voice="on"]', { hasText: "Ben" });
+  const anaOnGuest = guest.page.locator('.player[data-voice="on"]', { hasText: "Ana" });
+  await expect(benOnHost).toHaveAttribute("data-voice-link", "connected", { timeout: 20_000 });
+  await expect(anaOnGuest).toHaveAttribute("data-voice-link", "connected", { timeout: 20_000 });
+  // The fake microphone beeps, so the other side sees Ben speaking.
+  await expect(host.page.locator(".player.speaking", { hasText: "Ben" })).toBeVisible({
+    timeout: 15_000,
+  });
+
+  await guest.page.getByRole("button", { name: "Mute microphone" }).click();
+  await expect(host.page.locator('.player[data-voice="muted"]', { hasText: "Ben" })).toBeVisible();
+  await guest.page.getByRole("button", { name: "Leave voice chat" }).click();
+  await expect(host.page.locator('.player[data-voice="off"]', { hasText: "Ben" })).toBeVisible();
+
+  await host.context.close();
+  await guest.context.close();
+});

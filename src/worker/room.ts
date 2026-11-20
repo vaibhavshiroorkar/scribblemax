@@ -17,7 +17,9 @@ import {
   clientMessageSchema,
   type ChatLine,
   type ClientMessage,
+  type RtcSignal,
   type DrawOp,
+  type IceServer,
   type RoomInfo,
   type ServerMessage,
 } from "../shared/protocol";
@@ -33,6 +35,8 @@ const MAX_STORED_OPS = 4_000;
 const RATES = {
   chat: { burst: 5, perSec: 1 },
   draw: { burst: 40, perSec: 25 },
+  // Connection set-up sends a burst of ICE candidates per peer, then nothing.
+  rtc: { burst: 80, perSec: 30 },
 } as const;
 type RateKind = keyof typeof RATES;
 
@@ -44,6 +48,12 @@ interface Bucket {
 const STATE_KEY = "game";
 const PING = "ping";
 const PONG = "pong";
+
+/** Free and unlimited; tells each phone its public address. */
+const STUN: IceServer[] = [{ urls: ["stun:stun.cloudflare.com:3478"] }];
+/** TURN credentials last this long; long enough for any evening of games. */
+const TURN_TTL_S = 4 * 60 * 60;
+const TURN_API = "https://rtc.live.cloudflare.com/v1/turn/keys";
 const NO_EFFECTS: G.Effects = { chat: [], clearCanvas: false };
 
 export class Room extends DurableObject<Env> {
@@ -56,6 +66,8 @@ export class Room extends DurableObject<Env> {
    */
   private ops: DrawOp[] = [];
   private buckets = new Map<string, Record<RateKind, Bucket>>();
+  /** Relay credentials shared by the room, renewed at half their lifetime. */
+  private ice: { servers: IceServer[]; relay: boolean; renewAt: number } | null = null;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -133,6 +145,7 @@ export class Room extends DurableObject<Env> {
       }
       if (!playerId) throw new G.GameError("Join the room first.");
       let fx = NO_EFFECTS;
+      let sendIce = false;
       switch (msg.t) {
         case "draw":
           return this.onDraw(playerId, msg.ops, now);
@@ -156,6 +169,12 @@ export class Room extends DurableObject<Env> {
         case "playAgain":
           G.playAgain(game, playerId);
           break;
+        case "voice":
+          G.setVoice(game, playerId, msg.state);
+          sendIce = msg.state !== "off";
+          break;
+        case "rtc":
+          return this.onRtc(playerId, msg.to, msg.signal, now);
         case "leave":
           fx = G.leave(game, playerId, now, Math.random);
           // Detach first, so the close that follows is not read as "stepped away".
@@ -164,6 +183,7 @@ export class Room extends DurableObject<Env> {
           break;
       }
       await this.commit(fx, before);
+      if (sendIce) this.send(ws, { t: "ice", ...(await this.iceServers()) });
     } catch (err) {
       if (!(err instanceof G.GameError)) throw err;
       this.send(ws, { t: "error", message: err.message });
@@ -224,6 +244,54 @@ export class Room extends DurableObject<Env> {
     if (!this.allow(playerId, "draw", now)) return;
     this.ops = applyOps(this.ops, ops, MAX_STORED_OPS);
     this.broadcast({ t: "draw", ops }, (id) => id !== playerId);
+  }
+
+  /** Pass a voice set-up message to one player, if both are in voice. */
+  private onRtc(playerId: string, to: string, signal: RtcSignal, now: number): void {
+    const game = this.game;
+    if (!game || !this.allow(playerId, "rtc", now)) return;
+    const me = G.findPlayer(game, playerId);
+    if (!me || me.voice === "off") throw new G.GameError("Join voice first.");
+    const target = G.findPlayer(game, to);
+    // They left voice meanwhile: nothing to deliver, and no error worth showing.
+    if (!target || target.voice === "off") return;
+    this.broadcast({ t: "rtc", from: playerId, signal }, (id) => id === to);
+  }
+
+  /**
+   * Routes for voice. Always STUN; plus Cloudflare TURN relay credentials
+   * when a TURN key is configured (secrets TURN_KEY_ID, TURN_KEY_API_TOKEN).
+   * Only seated players who turn voice on receive these.
+   */
+  private async iceServers(): Promise<{ servers: IceServer[]; relay: boolean }> {
+    const now = Date.now();
+    if (this.ice && this.ice.renewAt > now) return this.ice;
+    const { TURN_KEY_ID: keyId, TURN_KEY_API_TOKEN: token } = this.env;
+    if (!keyId || !token) {
+      this.ice = { servers: STUN, relay: false, renewAt: now + 10 * 60_000 };
+      return this.ice;
+    }
+    try {
+      const res = await fetch(`${TURN_API}/${keyId}/credentials/generate-ice-servers`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ ttl: TURN_TTL_S }),
+      });
+      if (!res.ok) throw new Error(`TURN credentials request failed: HTTP ${res.status}`);
+      const body = (await res.json()) as { iceServers: IceServer[] };
+      // Port 53 URLs time out in browsers (Cloudflare docs); drop them.
+      const servers = body.iceServers
+        .map((s) => ({
+          ...s,
+          urls: (Array.isArray(s.urls) ? s.urls : [s.urls]).filter((u) => !/:53(\?|$)/.test(u)),
+        }))
+        .filter((s) => s.urls.length > 0);
+      this.ice = { servers, relay: true, renewAt: now + (TURN_TTL_S * 1000) / 2 };
+    } catch (err) {
+      console.error("TURN unavailable; voice uses direct connections only", err);
+      this.ice = { servers: STUN, relay: false, renewAt: now + 60_000 };
+    }
+    return this.ice;
   }
 
   private async onSocketGone(ws: WebSocket): Promise<void> {
@@ -319,6 +387,7 @@ export class Room extends DurableObject<Env> {
       buckets = {
         chat: { tokens: RATES.chat.burst, at: now },
         draw: { tokens: RATES.draw.burst, at: now },
+        rtc: { tokens: RATES.rtc.burst, at: now },
       };
       this.buckets.set(playerId, buckets);
     }

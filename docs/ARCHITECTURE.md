@@ -130,6 +130,22 @@ The canvas is 800 x 640 units (5:4) on every device; each client scales it.
 rules, used by the server and every client, so all copies of the history stay
 the same.
 
+## Voice chat
+
+Audio goes directly between players over WebRTC; the room only introduces
+them. A player taps the headset, the browser asks for the microphone, and
+the client sends `{t: "voice", state: "on"}`. The room marks them in voice
+(everyone's view shows it) and replies with `ice`: where to find routes
+(STUN, plus TURN relay credentials when configured).
+
+For every pair in voice, the player with the smaller id sends an `offer`
+through the room (`rtc` messages), the other answers, and both trade ICE
+candidates the same way. The room passes `rtc` messages only between two
+players who are both in voice. Mute disables the microphone track and sets
+state `muted`. A dropped socket takes the player out of voice; on
+reconnect the client closes its audio links and rejoins from scratch.
+Code: `client/voice.ts`, `onRtc` and `iceServers` in `worker/room.ts`.
+
 ## Hibernation and persistence
 
 Cloudflare may evict an idle Durable Object from memory while keeping its
@@ -153,6 +169,7 @@ two events. The design copes like this:
 | `App.tsx`                                               | Routes: home (`/`) and room (`/r/CODE`). The join card shows the 18+ badge.                       |
 | `useRoom.ts`                                            | Owns the socket: join on connect, reconnect with backoff, hold the view, chat and canvas history. |
 | `Canvas.tsx`                                            | Pointer input, stroke batching, toolbar. Draws locally at once, sends in batches.                 |
+| `voice.ts`                                              | Voice chat: microphone, one WebRTC link per player, mute, speaking meter.                         |
 | `wakeLock.ts`                                           | Keeps the screen on during a game.                                                                |
 | `viewport.ts`                                           | Publishes the visible screen height as `--app-h`, so the layout fits above the phone keyboard.    |
 | `Icons.tsx`                                             | Line icons for the drawing tools.                                                                 |

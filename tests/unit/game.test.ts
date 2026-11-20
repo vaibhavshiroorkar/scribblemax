@@ -20,6 +20,7 @@ import {
   isCorrectGuess,
   join,
   kick,
+  setVoice,
   leave,
   knowerIds,
   nextDeadline,
@@ -456,5 +457,29 @@ describe("gap fixes", () => {
     const { s, ids } = setup();
     leave(s, ids[0]!, T0, rng0);
     expect(s.hostId).toBe(ids[1]);
+  });
+});
+
+describe("voice chat state", () => {
+  it("starts everyone out of voice and shows the state to all", () => {
+    const { s, ids } = setup();
+    expect(viewFor(s, ids[1]!, T0).players.map((p) => p.voice)).toEqual(["off", "off", "off"]);
+    setVoice(s, ids[0]!, "on");
+    setVoice(s, ids[1]!, "muted");
+    expect(viewFor(s, ids[2]!, T0).players.map((p) => p.voice)).toEqual(["on", "muted", "off"]);
+  });
+
+  it("takes a player out of voice when their connection drops", () => {
+    const { s, ids } = setup();
+    setVoice(s, ids[1]!, "on");
+    disconnect(s, ids[1]!, T0);
+    expect(s.players[1]!.voice).toBe("off");
+  });
+
+  it("gives players from older saved rooms a voice state", () => {
+    const { s } = setup();
+    const old = JSON.parse(JSON.stringify(s)) as GameState;
+    for (const p of old.players) delete (p as Partial<typeof p>).voice;
+    expect(upgradeState(old).players.every((p) => p.voice === "off")).toBe(true);
   });
 });

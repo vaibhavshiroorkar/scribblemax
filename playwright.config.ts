@@ -16,7 +16,17 @@ export default defineConfig({
   use: { baseURL: `http://localhost:${PORT}`, trace: "retain-on-failure" },
   projects: [
     { name: "iPhone (WebKit)", use: { ...devices["iPhone 13"] } },
-    { name: "Android (Chromium)", use: { ...devices["Pixel 7"] } },
+    {
+      name: "Android (Chromium)",
+      use: {
+        ...devices["Pixel 7"],
+        // A fake microphone (a beeping tone) and no permission prompt, so the
+        // voice chat test can run headless.
+        launchOptions: {
+          args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"],
+        },
+      },
+    },
   ],
   webServer: {
     command: `npx vite preview --port ${PORT} --strictPort`,

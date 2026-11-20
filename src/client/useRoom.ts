@@ -7,7 +7,15 @@
 // it on join, before the first view, so before the Canvas has mounted.
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import { applyOps } from "../shared/drawing";
-import type { ChatLine, ClientMessage, DrawOp, RoomView, ServerMessage } from "../shared/protocol";
+import type {
+  ChatLine,
+  ClientMessage,
+  DrawOp,
+  IceServer,
+  RoomView,
+  RtcSignal,
+  ServerMessage,
+} from "../shared/protocol";
 import { getRoomInfo, roomSocketUrl } from "./api";
 import { seatToken, type Profile } from "./identity";
 
@@ -46,6 +54,12 @@ export function useRoom(code: string, profile: Profile) {
   const wsRef = useRef<WebSocket | null>(null);
   const canvasListeners = useRef(new Set<(e: CanvasEvent) => void>());
   const canvasHistory = useRef<DrawOp[]>([]);
+  const rtcListeners = useRef(new Set<(from: string, signal: RtcSignal) => void>());
+  /** Routes for voice; STUN until the server sends its list. */
+  const ice = useRef<{ servers: IceServer[]; relay: boolean }>({
+    servers: [{ urls: ["stun:stun.cloudflare.com:3478"] }],
+    relay: false,
+  });
 
   useEffect(() => {
     let stopped = false;
@@ -86,6 +100,12 @@ export function useRoom(code: string, profile: Profile) {
           setError(msg.message);
           clearTimeout(toastTimer);
           toastTimer = setTimeout(() => setError(null), ERROR_TOAST_MS);
+          break;
+        case "rtc":
+          rtcListeners.current.forEach((fn) => fn(msg.from, msg.signal));
+          break;
+        case "ice":
+          ice.current = { servers: msg.servers, relay: msg.relay };
           break;
         case "kicked":
           stopped = true;
@@ -226,6 +246,13 @@ export function useRoom(code: string, profile: Profile) {
 
   const getCanvas = useCallback(() => canvasHistory.current, []);
 
+  const onRtc = useCallback((fn: (from: string, signal: RtcSignal) => void) => {
+    rtcListeners.current.add(fn);
+    return () => void rtcListeners.current.delete(fn);
+  }, []);
+
+  const getIce = useCallback(() => ice.current, []);
+
   return {
     view,
     chat,
@@ -237,6 +264,8 @@ export function useRoom(code: string, profile: Profile) {
     onCanvas,
     drawLocal,
     getCanvas,
+    onRtc,
+    getIce,
   };
 }
 

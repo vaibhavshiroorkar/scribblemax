@@ -1,13 +1,16 @@
 import type { ClientMessage, RoomView } from "../shared/protocol";
 import { Avatar } from "./Avatar";
+import { HeadsetIcon, MicOffIcon } from "./Icons";
+import type { VoiceHandle } from "./voice";
 
 interface Props {
   view: RoomView;
   send: (m: ClientMessage) => void;
+  voice: VoiceHandle;
 }
 
 /** Sidebar of players, ranked by score once the game has started. */
-export function Players({ view, send }: Props) {
+export function Players({ view, send, voice }: Props) {
   const isHost = view.you === view.hostId;
   const ranked =
     view.phase === "lobby" ? view.players : [...view.players].sort((a, b) => b.score - a.score);
@@ -23,17 +26,30 @@ export function Players({ view, send }: Props) {
         return (
           <li
             key={p.id}
+            data-voice={p.voice}
+            data-voice-link={voice.links[p.id]}
             class={[
               "player",
               p.id === view.you && "me",
               p.guessed && "guessed",
               !p.connected && "away",
               p.id === view.drawerId && view.phase !== "lobby" && "drawing",
+              voice.speaking.has(p.id) && "speaking",
+              voice.links[p.id] === "failed" && "voice-failed",
             ]
               .filter(Boolean)
               .join(" ")}
           >
             <Avatar avatar={p.avatar} size={36} />
+            {p.voice !== "off" && (
+              <span
+                class="voice-badge"
+                title={p.voice === "muted" ? "In voice, muted" : "In voice"}
+                aria-label={p.voice === "muted" ? "In voice, muted" : "In voice"}
+              >
+                {p.voice === "muted" ? <MicOffIcon /> : <HeadsetIcon />}
+              </span>
+            )}
             <div class="player-text">
               <span class="player-name">
                 {p.name}

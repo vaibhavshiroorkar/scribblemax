@@ -220,6 +220,36 @@ async function main() {
   const ben2 = await new Bot("Ben", code, ben.token).connect();
   check(ben2.id === benId, "reconnect with same token keeps the seat");
 
+  // Voice chat signalling: routes on joining, relay only between voice members.
+  ana.send({ t: "voice", state: "on" });
+  const ice = await ana.waitFor((m) => m.t === "ice", "ice servers");
+  check(
+    ice.servers.some((s) => [s.urls].flat().some((u) => u.startsWith("stun:"))),
+    `joining voice sends routes (relay ${ice.relay ? "on" : "off"})`,
+  );
+  ben2.send({ t: "voice", state: "on" });
+  await ana.waitView(
+    (v) => v.players.find((p) => p.id === ben2.id)?.voice === "on",
+    "ben in voice",
+  );
+  const offer = { kind: "offer", sdp: "v=0 smoke" };
+  ana.send({ t: "rtc", to: ben2.id, signal: offer });
+  const got = await ben2.waitFor((m) => m.t === "rtc", "rtc relay");
+  check(
+    got.from === ana.id && got.signal.sdp === "v=0 smoke",
+    "voice set-up reaches only its target",
+  );
+  cy.send({ t: "rtc", to: ana.id, signal: offer });
+  await cy.waitFor((m) => m.t === "error" && /Join voice/.test(m.message), "non-member refused");
+  check(true, "players outside voice cannot send voice set-up");
+  const cyBefore = cy.mark();
+  ana.send({ t: "rtc", to: cy.id, signal: offer });
+  await new Promise((r) => setTimeout(r, 300));
+  check(
+    !cy.messages.slice(cyBefore).some((m) => m.t === "rtc"),
+    "set-up to someone outside voice is dropped",
+  );
+
   for (const b of [ana, ben2, cy]) b.close();
   console.log(`\nAll ${passed} checks passed.`);
 }

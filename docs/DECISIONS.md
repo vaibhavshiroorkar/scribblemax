@@ -134,6 +134,41 @@ Lilita One, from the Chalkboard demo, with Nunito for body text as before.
 Gochi Hand was hard to read in word choices and blanks. Demos:
 docs/design/color-schemes.html.
 
+## 2026-11-20: Voice chat as a WebRTC mesh, relay optional
+
+Criteria: free for a friend group, works on phones, no new provider if
+possible, reasonable effort.
+
+| Option                              | Cost                                                                       | Reaches every network                                   | Effort |
+| ----------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------- | ------ |
+| Mesh, STUN only                     | free, unlimited (verified: Cloudflare TURN FAQ)                            | no: some carrier networks block direct routes (assumed) | low    |
+| **Mesh + Cloudflare TURN fallback** | 1,000 GB/month free, then $0.05/GB (verified: Cloudflare Realtime pricing) | yes                                                     | medium |
+| Cloudflare SFU                      | same shared 1,000 GB                                                       | yes                                                     | high   |
+| Metered Open Relay                  | 20 GB/month free (assumed; one guide says 5 GB)                            | yes                                                     | medium |
+
+Picked the mesh with TURN as an optional fallback. Each pair of players in
+voice has one direct audio connection; at about 32 kbit/s per stream a mesh
+of 8 is fine on phones (assumed). The smaller player id sends the offer, so
+offers never cross. The game server only relays set-up messages between two
+voice members, and hands TURN credentials (4 hour lifetime, reused per room)
+only to seated players who join voice, so a room code alone cannot spend
+the relay allowance.
+
+The relay needs a card on Cloudflare Realtime, with no hard spending cap.
+The owner's rules require approval for any cost, so the code works without
+it and switches the relay on when the two secrets exist. The owner then
+created the TURN key ("scribblemax-voice") the same day, accepting the card
+terms, and the secrets were set, so the relay is on. To rotate the key:
+create a new one in the dashboard, rerun the two `wrangler secret put`
+commands, then delete the old key. Speak-
+your-guess (speech recognition) was built briefly and dropped at the owner's
+request the same day.
+
+Verified: a Chromium phone test with fake microphones connects two players,
+detects speech, and shows mute and leave; the smoke test checks the relay
+rules on the real Worker. Not verified: iOS (no fake microphone in
+Playwright's WebKit) and the TURN path (no key configured).
+
 ## 2026-11-20: Word difficulty by rule, not by hand
 
 Each of the 1,613 words is rated easy, medium or hard by a rule: one point

@@ -9,6 +9,7 @@ import { useEffect } from "preact/hooks";
 import { useRoom, type Status } from "./useRoom";
 import { useAppHeight } from "./viewport";
 import { useWakeLock } from "./wakeLock";
+import { useVoice } from "./voice";
 
 const STATUS_TEXT: Partial<Record<Status, string>> = {
   connecting: "Connecting...",
@@ -25,6 +26,7 @@ export function RoomScreen(props: { code: string; profile: Profile; goHome: () =
   const room = useRoom(props.code, props.profile);
   const { view, status, error, send } = room;
   useAppHeight();
+  const voice = useVoice(room);
   useWakeLock(!!view && view.phase !== "lobby");
 
   const ended = status === "refused" ? (room.refusal ?? "Could not join.") : END_TEXT[status];
@@ -77,7 +79,7 @@ export function RoomScreen(props: { code: string; profile: Profile; goHome: () =
           <div class={`room-grid phase-${view.phase}`}>
             <TopBar view={view} clockOffset={room.clockOffset} />
             <aside class="side">
-              <Players view={view} send={send} />
+              <Players view={view} send={send} voice={voice} />
             </aside>
             <section class="stage">
               {view.phase === "lobby" ? (
@@ -92,7 +94,7 @@ export function RoomScreen(props: { code: string; profile: Profile; goHome: () =
                 </div>
               )}
             </section>
-            <Chat view={view} lines={room.chat} send={send} />
+            <Chat view={view} lines={room.chat} send={send} voice={voice} />
           </div>
         </>
       )}

@@ -59,6 +59,8 @@ Cost: $0 on the Workers Free plan. Limits and what happens when they run out:
    guesses in the chat. Faster guesses score more; the drawer scores when
    people get it.
 
+Tap the headset next to the chat box to talk to the room (voice chat).
+
 Word packs (about 1,600 words): General, Animals, Food, Objects, Places,
 Actions, Sports, Jobs, Nature, Fantasy, Vehicles, Clothing, Music, Body,
 Party & holidays, India, and **NSFW (18+)**.

@@ -66,3 +66,36 @@ export const ClearIcon = () => (
     <path d="M9 7V4h6v3" />
   </Icon>
 );
+
+export const HeadsetIcon = () => (
+  <Icon>
+    <path d="M4 15v-3a8 8 0 0 1 16 0v3" />
+    <rect x="3" y="14" width="4" height="6" rx="1.5" />
+    <rect x="17" y="14" width="4" height="6" rx="1.5" />
+  </Icon>
+);
+
+export const MicIcon = () => (
+  <Icon>
+    <rect x="9" y="3" width="6" height="11" rx="3" />
+    <path d="M5 11a7 7 0 0 0 14 0" />
+    <path d="M12 18v3" />
+  </Icon>
+);
+
+export const MicOffIcon = () => (
+  <Icon>
+    <path d="M15 10V6a3 3 0 0 0-5.7-1.3" />
+    <path d="M9 9v2a3 3 0 0 0 4.6 2.5" />
+    <path d="M5 11a7 7 0 0 0 11.4 5.4M19 11a7 7 0 0 1-.6 2.8" />
+    <path d="M12 18v3" />
+    <path d="M3 3l18 18" />
+  </Icon>
+);
+
+/** Leave voice: a phone handset tipped down. */
+export const LeaveVoiceIcon = () => (
+  <Icon>
+    <path d="M3.5 14.5c4.7-4.2 12.3-4.2 17 0l-2 2.5-3.5-1.4v-2.3a9 9 0 0 0-6 0v2.3L5.5 17z" />
+  </Icon>
+);

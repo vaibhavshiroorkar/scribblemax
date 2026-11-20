@@ -5,20 +5,14 @@ Unreleased section of [CHANGELOG](CHANGELOG.md) in the same commit.
 
 ## Needs the owner
 
+- [ ] **Try voice chat on a real iPhone.** Playwright's WebKit has no fake
+      microphone, so iOS voice is untested.
 - [ ] **Play test with friends.** Note anything confusing, slow or unfair.
       Include at least one iPhone and one Android phone, and type a guess on
       each: the keyboard handling was only tested by shrinking an emulated
       browser window, not with a real on-screen keyboard.
 
-## In progress
-
-- [ ] **Speak your guess** (asked 2026-11-20): mic button in the guess box,
-      using the browser's speech recognition where it exists.
-- [ ] **Voice chat** (asked 2026-11-20): WebRTC between players, signalling
-      over the room socket, STUN for discovery, Cloudflare TURN as relay
-      once the owner creates a TURN key. Opt-in, with mute.
-
-## Next milestone: hardening (0.4.0)
+## Next milestone: hardening (0.5.0)
 
 - [ ] Measure the request count of one real game in the Cloudflare dashboard
       and replace the budget estimate in DECISIONS with the number.
@@ -35,7 +29,7 @@ Unreleased section of [CHANGELOG](CHANGELOG.md) in the same commit.
       cap is hit, instead of a generic failure.
 - [ ] Per-IP rate limit on room creation (SECURITY: free-tier exhaustion).
 
-## Game features (0.5.0 and later)
+## Game features (0.6.0 and later)
 
 - [ ] Away players count toward max players for 30 min, so a room can look
       full. Possible fix: let a new player take an away seat's place when the

@@ -5,6 +5,16 @@ Open work is in [PENDING](PENDING.md); reasons are in [DECISIONS](DECISIONS.md).
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.4.0 (2026-11-20): Bigger board, difficulty, voice chat
+
+- Voice chat: tap the headset by the chat box to join; mute and leave
+  buttons appear. Chips show who is in voice, who is muted, and who is
+  speaking. Audio goes directly between players (WebRTC); the server only
+  passes the set-up messages, to voice members only. Players on networks
+  that block direct audio go through Cloudflare's TURN relay (key created by
+  the owner, stored as Worker secrets TURN_KEY_ID and TURN_KEY_API_TOKEN).
 - Word difficulty in the lobby: Mixed (default), Easy, Medium or Hard. Every
   pack word is rated by a rule (phrases and harder packs score higher; long
   single nouns stay easy) plus hand-made exceptions in

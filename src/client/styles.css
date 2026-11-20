@@ -1103,8 +1103,94 @@ button:focus-visible {
   padding: 0.5rem;
 }
 
+.chat-form {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
 .chat-form input {
   width: 100%;
+  min-width: 0;
+  flex: 1;
+}
+
+/* Voice controls, left of the guess box. */
+.voice-btn {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: 2px solid var(--ink);
+  background: var(--card);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+}
+
+.voice-btn.live {
+  background: var(--good-bg);
+  color: var(--good);
+  border-color: var(--good);
+}
+
+.voice-btn.muted {
+  background: var(--warn);
+  color: #fff;
+  border-color: var(--warn);
+}
+
+.voice-btn.leave {
+  color: var(--warn);
+}
+
+.voice-notice {
+  margin: 0;
+  padding: 0.35rem 0.7rem;
+  font-size: 0.85rem;
+  color: var(--warn);
+  border-top: 2px dashed var(--rule);
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+}
+
+/* Voice on player chips. */
+.voice-badge {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-left: -16px;
+  margin-top: 18px;
+  border-radius: 50%;
+  background: var(--card);
+  border: 1.5px solid var(--ink);
+  color: var(--ink);
+  flex: none;
+}
+
+.voice-badge .icon {
+  width: 12px;
+  height: 12px;
+}
+
+.player[data-voice="muted"] .voice-badge {
+  background: var(--warn);
+  color: #fff;
+  border-color: var(--warn);
+}
+
+.player.speaking .avatar {
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--good);
+}
+
+.player.voice-failed {
+  outline: 2px dashed var(--warn);
+  outline-offset: 1px;
 }
 
 /* Lobby */
