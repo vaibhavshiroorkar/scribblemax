@@ -6,12 +6,13 @@
 // history lives here, not in the Canvas component, because the server sends
 // it on join, before the first view, so before the Canvas has mounted.
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
-import { applyOps } from "../shared/drawing";
+import { applyOps, splitOps } from "../shared/drawing";
 import type {
   ChatLine,
   ClientMessage,
   DrawOp,
   IceServer,
+  Reaction,
   RoomView,
   RtcSignal,
   ServerMessage,
@@ -55,7 +56,7 @@ export function useRoom(code: string, profile: Profile) {
   const canvasListeners = useRef(new Set<(e: CanvasEvent) => void>());
   const canvasHistory = useRef<DrawOp[]>([]);
   const rtcListeners = useRef(new Set<(from: string, signal: RtcSignal) => void>());
-  const reactionListeners = useRef(new Set<(e: { fromId: string; emoji: string }) => void>());
+  const reactionListeners = useRef(new Set<(e: { fromId: string; emoji: Reaction }) => void>());
   /** Routes for voice; STUN until the server sends its list. */
   const ice = useRef<{ servers: IceServer[]; relay: boolean }>({
     servers: [{ urls: ["stun:stun.cloudflare.com:3478"] }],
@@ -243,7 +244,8 @@ export function useRoom(code: string, profile: Profile) {
   const drawLocal = useCallback(
     (ops: DrawOp[]) => {
       canvasHistory.current = applyOps(canvasHistory.current, ops);
-      send({ t: "draw", ops });
+      // Redo can resend a stroke of hundreds of ops at once.
+      for (const batch of splitOps(ops)) send({ t: "draw", ops: batch });
     },
     [send],
   );
@@ -257,13 +259,13 @@ export function useRoom(code: string, profile: Profile) {
 
   const getIce = useCallback(() => ice.current, []);
 
-  const onReaction = useCallback((fn: (e: { fromId: string; emoji: string }) => void) => {
+  const onReaction = useCallback((fn: (e: { fromId: string; emoji: Reaction }) => void) => {
     reactionListeners.current.add(fn);
     return () => void reactionListeners.current.delete(fn);
   }, []);
 
   const react = useCallback(
-    (emoji: string) => {
+    (emoji: Reaction) => {
       send({ t: "react", emoji });
     },
     [send],

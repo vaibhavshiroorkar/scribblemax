@@ -779,6 +779,11 @@ export function canDraw(s: GameState, playerId: string): boolean {
   return s.phase === "drawing" && s.drawerId === playerId;
 }
 
+/** The drawer does not rate their own drawing. */
+export function canReact(s: GameState, playerId: string): boolean {
+  return s.phase === "drawing" && s.drawerId !== playerId && !!findPlayer(s, playerId);
+}
+
 // Helpers
 
 export function findPlayer(s: GameState, id: string): Player | undefined {

@@ -1,7 +1,8 @@
 // Cards shown on top of the board between drawing phases.
 import { useEffect, useState } from "preact/hooks";
 import type { ClientMessage, RoomView, TurnEndReason } from "../shared/protocol";
-import { DIFFICULTY_LABELS, wordDifficulty } from "../shared/difficulty";
+import { DIFFICULTY_LABELS } from "../shared/difficulty";
+import { offeredDifficulty } from "../shared/words";
 import { Avatar } from "./Avatar";
 import { exportDrawing } from "./Canvas";
 import { DownloadIcon } from "./Icons";
@@ -39,7 +40,7 @@ function Choosing({ view, send }: Props) {
         <p class="overlay-title">Choose a word to draw</p>
         <div class="choices">
           {view.wordChoices.map((w, i) => {
-            const diff = wordDifficulty(w, "general");
+            const diff = offeredDifficulty(w, view.settings);
             return (
               <button
                 key={w}

@@ -179,6 +179,29 @@ async function main() {
     "late joiner gets canvas; non-drawer stroke dropped",
   );
 
+  // Reactions: fixed emoji only, from guessers only, on their own rate limit.
+  const reactMark = ben.mark();
+  ben.send({ t: "react", emoji: "cat" });
+  await ben.waitFor(
+    (m) => m.t === "error" && m.message === "Invalid message.",
+    "reaction refused",
+    reactMark,
+  );
+  check(true, "a reaction cannot carry text");
+  ana.send({ t: "react", emoji: "\u{1F44D}" });
+  for (let i = 0; i < 8; i++) ben.send({ t: "react", emoji: "\u{1F44D}" });
+  await cy.waitFor((m) => m.t === "reaction" && m.fromId === ben.id, "reaction");
+  ben.send({ t: "chat", text: "after reactions" });
+  await cy.waitFor(
+    (m) => m.t === "chat" && m.line.text === "after reactions",
+    "chat after reactions",
+  );
+  check(true, "reactions do not use up the guess limit");
+  check(
+    !cy.messages.some((m) => m.t === "reaction" && m.fromId === ana.id),
+    "the drawer cannot react",
+  );
+
   // Guessing.
   ben.send({ t: "chat", text: "definitely not it" });
   await cy.waitFor((m) => m.t === "chat" && m.line.text === "definitely not it", "plain chat");

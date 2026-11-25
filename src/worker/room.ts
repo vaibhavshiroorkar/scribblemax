@@ -35,6 +35,7 @@ const MAX_STORED_OPS = 4_000;
 const RATES = {
   chat: { burst: 5, perSec: 1 },
   draw: { burst: 40, perSec: 25 },
+  react: { burst: 5, perSec: 2 },
   // Connection set-up sends a burst of ICE candidates per peer, then nothing.
   rtc: { burst: 80, perSec: 30 },
 } as const;
@@ -176,7 +177,7 @@ export class Room extends DurableObject<Env> {
         case "rtc":
           return this.onRtc(playerId, msg.to, msg.signal, now);
         case "react":
-          if (this.allow(playerId, "chat", now)) {
+          if (G.canReact(game, playerId) && this.allow(playerId, "react", now)) {
             this.broadcast({ t: "reaction", fromId: playerId, emoji: msg.emoji });
           }
           return;
@@ -392,6 +393,7 @@ export class Room extends DurableObject<Env> {
       buckets = {
         chat: { tokens: RATES.chat.burst, at: now },
         draw: { tokens: RATES.draw.burst, at: now },
+        react: { tokens: RATES.react.burst, at: now },
         rtc: { tokens: RATES.rtc.burst, at: now },
       };
       this.buckets.set(playerId, buckets);

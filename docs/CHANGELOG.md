@@ -17,6 +17,11 @@ Open work is in [PENDING](PENDING.md); reasons are in [DECISIONS](DECISIONS.md).
   drawer.
 - Word choices show a difficulty badge. Custom words show a live preview.
 - Word packs grew to about 2,500 words. The India pack is gone.
+- Reactions are limited to six fixed emoji, from guessers, during drawing.
+  They have their own rate limit, so they no longer block guesses. Each player
+  has one vote per turn, and hints no longer reset the count.
+- Fixed: guessers missed the redo of a long stroke (over 40 batches).
+- Fixed: word choice badges rated every word as a General word.
 
 ## 0.4.1 (2026-11-20): Host survives refreshes, pack dropdown
 

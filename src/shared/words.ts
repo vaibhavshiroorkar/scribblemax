@@ -122,6 +122,24 @@ export function packWords(
 }
 
 /**
+ * The rating to show for an offered word. A word can be in several packs with
+ * different ratings, so use the first pack and rating that put it in the pool.
+ * Words in no chosen pack are custom.
+ */
+export function offeredDifficulty(
+  word: string,
+  room: {
+    packs: readonly PackId[];
+    customOnly: boolean;
+    difficulties: readonly DifficultyLevel[];
+  },
+): DifficultyLevel {
+  const packs = room.customOnly ? [] : room.packs;
+  const source = packs.find((id) => packWords(id, room.difficulties).includes(word));
+  return wordDifficulty(word, source ?? "custom");
+}
+
+/**
  * The words a room can draw from, given its packs, custom words and
  * difficulty settings. Custom words are always included: the host typed them on
  * purpose, whatever the difficulty.

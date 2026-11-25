@@ -24,6 +24,12 @@ export const MAX_MESSAGE_BYTES = 16_000;
 export const MAX_POINTS_PER_OP = 1_000;
 export const MAX_OPS_PER_MESSAGE = 40;
 
+/** The only reactions allowed. Free text here could leak the word. */
+export const VOTES = ["👍", "👎"] as const;
+export const REACTION_EMOJIS = ["😂", "🔥", "❤️", "😮"] as const;
+export const REACTIONS = [...VOTES, ...REACTION_EMOJIS] as const;
+export type Reaction = (typeof REACTIONS)[number];
+
 export const BRUSH_SIZES = [4, 10, 20, 36] as const;
 
 // Settings limits. The lobby UI offers values inside these bounds.
@@ -158,7 +164,7 @@ export const clientMessageSchema = z.discriminatedUnion("t", [
   z.object({ t: z.literal("leave") }),
   z.object({ t: z.literal("voice"), state: z.enum(VOICE_STATES) }),
   z.object({ t: z.literal("rtc"), to: z.string().max(32), signal: rtcSignalSchema }),
-  z.object({ t: z.literal("react"), emoji: z.string().trim().min(1).max(8) }),
+  z.object({ t: z.literal("react"), emoji: z.enum(REACTIONS) }),
 ]);
 export type ClientMessage = z.infer<typeof clientMessageSchema>;
 
@@ -252,7 +258,7 @@ export type ServerMessage =
    */
   | { t: "ice"; servers: IceServer[]; relay: boolean }
   | { t: "kicked" }
-  | { t: "reaction"; fromId: string; emoji: string };
+  | { t: "reaction"; fromId: string; emoji: Reaction };
 
 /** Shape of GET /api/rooms/:code, used by the join page before connecting. */
 export interface RoomInfo {

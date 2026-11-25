@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { applyOps } from "../../src/shared/drawing";
-import type { DrawOp } from "../../src/shared/protocol";
+import { applyOps, splitOps } from "../../src/shared/drawing";
+import { clientMessageSchema, MAX_MESSAGE_BYTES, type DrawOp } from "../../src/shared/protocol";
 import { isRoomCode, makeRoomCode, normalizeRoomCode } from "../../src/shared/roomCode";
 
 const line = (s: string, ...p: number[]): DrawOp => ({ k: "line", s, c: "#000000", w: 4, p });
@@ -34,6 +34,34 @@ describe("applyOps", () => {
     const history = [line("a", 0, 0)];
     applyOps(history, [line("b", 1, 1)]);
     expect(history).toHaveLength(1);
+  });
+});
+
+describe("splitOps", () => {
+  const accepted = (ops: DrawOp[]) => {
+    const msg = { t: "draw", ops };
+    return (
+      JSON.stringify(msg).length <= MAX_MESSAGE_BYTES && clientMessageSchema.safeParse(msg).success
+    );
+  };
+
+  it("splits a long stroke into messages the server accepts, in order", () => {
+    const ops = Array.from({ length: 95 }, (_, i) => line("a", i, i, i + 1, i + 1));
+    const batches = splitOps(ops);
+    expect(batches.every(accepted)).toBe(true);
+    expect(batches.flat()).toEqual(ops);
+  });
+
+  it("also splits on message size", () => {
+    const points = Array.from({ length: 1_000 }, () => 700);
+    const ops = Array.from({ length: 20 }, () => line("a", ...points));
+    const batches = splitOps(ops);
+    expect(batches.every(accepted)).toBe(true);
+    expect(batches.flat()).toEqual(ops);
+  });
+
+  it("keeps a small message whole", () => {
+    expect(splitOps([line("a", 0, 0), { k: "undo" }])).toHaveLength(1);
   });
 });
 

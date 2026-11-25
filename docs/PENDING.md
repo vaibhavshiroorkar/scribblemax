@@ -14,16 +14,6 @@ Unreleased section of [CHANGELOG](CHANGELOG.md) in the same commit.
 
 ## Next milestone: hardening (0.5.0)
 
-- [ ] Reactions accept any text up to 8 characters, so a modified client can
-      leak a short word to guessers, outside the chat rules. Accept only the
-      known emoji on the server, and check the phase and sender.
-- [ ] Reactions share the chat rate limit: a few quick ones block a guess.
-      Give them their own bucket. Votes also count every tap, so one player
-      can like many times.
-- [ ] Redo sends a whole stroke in one message. A stroke with more ops than
-      MAX_OPS_PER_MESSAGE is rejected, so guessers do not see the redo.
-- [ ] Word choice badges rate every word as General, so words from weighted
-      packs (Actions and others) can show the wrong difficulty.
 - [ ] Measure the request count of one real game in the Cloudflare dashboard
       and replace the budget estimate in DECISIONS with the number.
 - [ ] Grow the phone tests (`tests/e2e`, done for one turn, reload, layout,

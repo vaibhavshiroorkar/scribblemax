@@ -1,5 +1,6 @@
 // Floating reactions and Like/Dislike ratings for the drawing board.
 import { useEffect, useState } from "preact/hooks";
+import { REACTION_EMOJIS, VOTES, type Reaction } from "../shared/protocol";
 import type { RoomHandle } from "./useRoom";
 import { playReaction } from "./sound";
 import { ThumbsDownIcon, ThumbsUpIcon } from "./Icons";
@@ -11,34 +12,29 @@ interface Props {
 
 interface FloatingEmoji {
   id: number;
-  emoji: string;
+  emoji: Reaction;
   left: number;
 }
 
-const REACTION_EMOJIS = ["😂", "🔥", "❤️", "😮"];
+const [LIKE, DISLIKE] = VOTES;
 
 export function Reactions({ room, canDraw }: Props) {
   const [floating, setFloating] = useState<FloatingEmoji[]>([]);
-  const [likes, setLikes] = useState(0);
-  const [dislikes, setDislikes] = useState(0);
-  const [myVote, setMyVote] = useState<"like" | "dislike" | null>(null);
+  /** Player id -> their latest vote, so repeated taps count once. */
+  const [votes, setVotes] = useState<Record<string, Reaction>>({});
+  const count = (vote: Reaction) => Object.values(votes).filter((v) => v === vote).length;
+  const likes = count(LIKE);
+  const dislikes = count(DISLIKE);
+  const myVote = room.view ? votes[room.view.you] : undefined;
 
-  // Reset rating on new turn or when word changes
-  const roundWord = room.view?.word ?? room.view?.hint;
-  useEffect(() => {
-    setLikes(0);
-    setDislikes(0);
-    setMyVote(null);
-  }, [roundWord, room.view?.drawerId]);
+  // Votes last one turn. Not keyed on the word: hints change it mid-turn.
+  const choosing = room.view?.phase === "choosing";
+  useEffect(() => setVotes({}), [choosing, room.view?.round, room.view?.drawerId]);
 
   useEffect(() => {
-    return room.onReaction(({ emoji }) => {
+    return room.onReaction(({ fromId, emoji }) => {
       playReaction();
-      if (emoji === "👍") {
-        setLikes((n) => n + 1);
-      } else if (emoji === "👎") {
-        setDislikes((n) => n + 1);
-      }
+      if (emoji === LIKE || emoji === DISLIKE) setVotes((v) => ({ ...v, [fromId]: emoji }));
 
       const id = Date.now() + Math.random();
       // Randomize starting x position around 70-90% of board width
@@ -50,12 +46,6 @@ export function Reactions({ room, canDraw }: Props) {
       }, 1800);
     });
   }, [room.onReaction]);
-
-  const sendReaction = (emoji: string) => {
-    room.react(emoji);
-    if (emoji === "👍") setMyVote("like");
-    if (emoji === "👎") setMyVote("dislike");
-  };
 
   const isDrawingPhase = room.view?.phase === "drawing";
   if (!isDrawingPhase && room.view?.phase !== "turnEnd") return null;
@@ -84,19 +74,19 @@ export function Reactions({ room, canDraw }: Props) {
         <div class="reaction-bar" role="toolbar" aria-label="React to drawing">
           <button
             type="button"
-            class={`reaction-btn vote-btn ${myVote === "like" ? "active" : ""}`}
+            class={`reaction-btn vote-btn ${myVote === LIKE ? "active" : ""}`}
             title="Like drawing"
             aria-label="Like drawing"
-            onClick={() => sendReaction("👍")}
+            onClick={() => room.react(LIKE)}
           >
             <ThumbsUpIcon />
           </button>
           <button
             type="button"
-            class={`reaction-btn vote-btn ${myVote === "dislike" ? "active" : ""}`}
+            class={`reaction-btn vote-btn ${myVote === DISLIKE ? "active" : ""}`}
             title="Dislike drawing"
             aria-label="Dislike drawing"
-            onClick={() => sendReaction("👎")}
+            onClick={() => room.react(DISLIKE)}
           >
             <ThumbsDownIcon />
           </button>
@@ -108,7 +98,7 @@ export function Reactions({ room, canDraw }: Props) {
               class="reaction-btn emoji-btn"
               title={`React ${emoji}`}
               aria-label={`React ${emoji}`}
-              onClick={() => sendReaction(emoji)}
+              onClick={() => room.react(emoji)}
             >
               {emoji}
             </button>

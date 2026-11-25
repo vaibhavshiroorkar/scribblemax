@@ -426,6 +426,14 @@ test("guessers can like/dislike drawing and send emoji reactions", async ({ brow
   await expect(guest.page.locator(".rating-like")).toContainText("1");
   await expect(host.page.locator(".rating-like")).toContainText("1");
 
+  // Liking twice still counts once; a dislike moves the vote.
+  await likeBtn.click();
+  await expect(host.page.locator(".floating-emoji")).toHaveCount(2);
+  await expect(host.page.locator(".rating-like")).toHaveText(/ 1$/);
+  await reactionBar.locator(".vote-btn").nth(1).click();
+  await expect(host.page.locator(".rating-dislike")).toHaveText(/ 1$/);
+  await expect(host.page.locator(".rating-like")).toHaveText(/ 0$/);
+
   // Guesser clicks flame emoji
   const fireBtn = reactionBar.locator(".emoji-btn").filter({ hasText: "🔥" });
   await fireBtn.click();
@@ -461,6 +469,42 @@ test("drawer can undo and redo strokes", async ({ browser }, info) => {
   // Click redo
   await redoBtn.click();
   await expect(redoBtn).toBeDisabled();
+
+  await host.context.close();
+  await guest.context.close();
+});
+
+test("guessers see a long stroke come back after redo", async ({ browser }, info) => {
+  const { host, guest } = await hostAndGuest(browser, phone(info));
+  await startTurn(host.page, guest.page);
+  const box = (await host.page.locator("canvas").boundingBox())!;
+  const painted = () =>
+    guest.page.locator("canvas").evaluate((el) => {
+      const c = el as HTMLCanvasElement;
+      const { data } = c.getContext("2d")!.getImageData(0, 0, c.width, c.height);
+      let n = 0;
+      for (let i = 0; i < data.length; i += 4) if (data[i]! < 128) n++;
+      return n;
+    });
+
+  // Over 40 batches of 50 ms, the most one message may hold.
+  await host.page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.4);
+  await host.page.mouse.down();
+  for (let i = 1; i <= 60; i++) {
+    const x = box.x + box.width * (0.2 + i * 0.008);
+    await host.page.mouse.move(x, box.y + box.height * (i % 2 ? 0.4 : 0.6));
+    await host.page.waitForTimeout(60);
+  }
+  await host.page.mouse.up();
+  await expect.poll(painted).toBeGreaterThan(0);
+  await host.page.waitForTimeout(300);
+  const before = await painted();
+
+  await host.page.getByRole("button", { name: /Undo/i }).click();
+  await expect.poll(painted).toBe(0);
+  await host.page.getByRole("button", { name: /Redo/i }).click();
+  // Repainting may differ by a few edge pixels from drawing live.
+  await expect.poll(painted).toBeGreaterThan(before * 0.95);
 
   await host.context.close();
   await guest.context.close();

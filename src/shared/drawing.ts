@@ -1,7 +1,10 @@
 // Canvas history. The server and every client keep the same ordered list of
 // drawing ops and update it with this one function, so an undo or clear
 // lands the same way everywhere.
-import type { DrawOp } from "./protocol";
+import { MAX_MESSAGE_BYTES, MAX_OPS_PER_MESSAGE, type DrawOp } from "./protocol";
+
+/** Room for the message around the ops: {"t":"draw","ops":[...]}. */
+const ENVELOPE_LENGTH = 40;
 
 /**
  * Append `incoming` to `history`, resolving `undo` and `clear` in place.
@@ -23,4 +26,24 @@ export function undoLastStroke(ops: DrawOp[]): DrawOp[] {
   const last = ops.at(-1);
   if (!last || (last.k !== "line" && last.k !== "fill")) return ops;
   return ops.filter((o) => !((o.k === "line" || o.k === "fill") && o.s === last.s));
+}
+
+/** Split ops into batches that each fit the server's message limits, in order. */
+export function splitOps(ops: DrawOp[]): DrawOp[][] {
+  const batches: DrawOp[][] = [];
+  let batch: DrawOp[] = [];
+  let length = ENVELOPE_LENGTH;
+  for (const op of ops) {
+    const opLength = JSON.stringify(op).length + 1; // plus the comma
+    const full = batch.length >= MAX_OPS_PER_MESSAGE || length + opLength > MAX_MESSAGE_BYTES;
+    if (full && batch.length > 0) {
+      batches.push(batch);
+      batch = [];
+      length = ENVELOPE_LENGTH;
+    }
+    batch.push(op);
+    length += opLength;
+  }
+  if (batch.length > 0) batches.push(batch);
+  return batches;
 }

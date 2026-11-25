@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DIFFICULTY_LEVELS, wordDifficulty } from "../../src/shared/difficulty";
 import { createGame, join, startGame, updateSettings } from "../../src/shared/game";
 import { clientMessageSchema } from "../../src/shared/protocol";
-import { buildWordPool, PACKS, PACK_IDS } from "../../src/shared/words";
+import { buildWordPool, offeredDifficulty, PACKS, PACK_IDS } from "../../src/shared/words";
 
 const avatar = { color: 0, eyes: 0, mouth: 0, extra: 0 };
 
@@ -123,6 +123,43 @@ describe("word difficulty", () => {
       clientMessageSchema.safeParse({ t: "settings", patch: { difficulties: ["superhard"] } })
         .success,
     ).toBe(false);
+  });
+
+  it("rates an offered word by the pack it came from", () => {
+    const all = ["easy", "medium", "hard"] as const;
+    for (const id of ["actions", "places", "animals"] as const) {
+      for (const w of PACKS[id].words) {
+        expect(offeredDifficulty(w, { packs: [id], customOnly: false, difficulties: all })).toBe(
+          wordDifficulty(w, id),
+        );
+      }
+    }
+    // A custom word is in no pack.
+    expect(
+      offeredDifficulty("zzz", { packs: ["actions"], customOnly: false, difficulties: all }),
+    ).toBe("easy");
+  });
+
+  it("gives a word shared by two packs the rating that let it in", () => {
+    const shared = PACKS.general.words.find((w) =>
+      PACK_IDS.some(
+        (id) =>
+          PACKS[id].words.includes(w) && wordDifficulty(w, id) !== wordDifficulty(w, "general"),
+      ),
+    )!;
+    const other = PACK_IDS.find(
+      (id) =>
+        PACKS[id].words.includes(shared) &&
+        wordDifficulty(shared, id) !== wordDifficulty(shared, "general"),
+    )!;
+    const level = wordDifficulty(shared, other);
+    expect(
+      offeredDifficulty(shared, {
+        packs: ["general", other],
+        customOnly: false,
+        difficulties: [level],
+      }),
+    ).toBe(level);
   });
 
   it("ensures no Hindi words are in any word pack", () => {
