@@ -1,56 +1,108 @@
 # Nature
+acorn
 avalanche
+bamboo
+bay
+bayou
+beach
 blizzard
 bonfire
+boulder
 branch
+brook
+cactus
 canyon
+cave
+cherry blossom
+cliff
+cloud
 coral reef
 crater
+creek
+cyclone
+daisy
+desert
 dew
+dewdrop
 drought
+dune
 earthquake
 fog
+forest
 forest fire
+four leaf clover
+frost
+geyser
+glacier
 hail
+hill
+horizon
 hurricane
 iceberg
+island
+jungle
+lagoon
+lake
 lava
+lightning
+lotus
+marsh
 meadow
+meteor
+mist
+monsoon
 moss
+mountain
 mud
+mudslide
 northern lights
 oasis
+ocean
+palm tree
 pebble
+peninsula
 pine cone
 pond
+puddle
+quicksand
 rain
+rainbow
+rapids
+ravine
 river
 rock
+sand dune
 sandstorm
+sea
 seashell
+shoreline
+snowdrift
 snowflake
+spider web
+stalactite
 storm
+storm cloud
 stream
 sunflower
 sunrise
 sunset
 swamp
 thunder
+thunderstorm
 tide
+tide pool
+tornado
+tree canopy
 tree stump
 tsunami
 tulip
+tundra
 twig
 valley
 vine
+volcano
+waterfall
 wave
+whirlpool
+wilderness
 wind
-daisy
-lotus
-acorn
-palm tree
-bamboo
-cherry blossom
-four leaf clover
-spider web
-cactus

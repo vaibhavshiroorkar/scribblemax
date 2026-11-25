@@ -9,7 +9,7 @@
 //   lobby -> choosing -> drawing -> turnEnd -> choosing ... -> gameOver -> lobby
 
 import { upgradeAvatar, type Avatar } from "./avatar";
-import type { DifficultySetting } from "./difficulty";
+import { DIFFICULTY_LEVELS, type DifficultyLevel, type DifficultySetting } from "./difficulty";
 import { NAME_MAX_LENGTH } from "./protocol";
 import type { VoiceState } from "./protocol";
 import type { ChatLine, Phase, PublicPlayer, RoomView, SettingsPatch, WordMode } from "./protocol";
@@ -58,7 +58,8 @@ export interface Settings {
   wordChoices: number;
   hints: number;
   wordMode: WordMode;
-  difficulty: DifficultySetting;
+  difficulties: DifficultyLevel[];
+  difficulty?: DifficultySetting;
   packs: PackId[];
   customWordsText: string;
   customWords: string[];
@@ -120,7 +121,7 @@ export const DEFAULT_SETTINGS: Settings = {
   wordChoices: 3,
   hints: 3,
   wordMode: "normal",
-  difficulty: "mixed",
+  difficulties: [...DIFFICULTY_LEVELS],
   packs: ["general"],
   customWordsText: "",
   customWords: [],
@@ -134,6 +135,17 @@ export const DEFAULT_SETTINGS: Settings = {
  */
 export function upgradeState(s: GameState): GameState {
   s.settings = { ...structuredClone(DEFAULT_SETTINGS), ...s.settings };
+  if (
+    !s.settings.difficulties ||
+    !Array.isArray(s.settings.difficulties) ||
+    s.settings.difficulties.length === 0
+  ) {
+    const legacy = (s.settings as { difficulty?: string }).difficulty;
+    if (legacy === "easy") s.settings.difficulties = ["easy"];
+    else if (legacy === "medium") s.settings.difficulties = ["medium"];
+    else if (legacy === "hard") s.settings.difficulties = ["hard"];
+    else s.settings.difficulties = [...DIFFICULTY_LEVELS];
+  }
   for (const p of s.players) {
     p.avatar = upgradeAvatar(p.avatar);
     p.voice ??= "off";
@@ -321,7 +333,15 @@ export function updateSettings(s: GameState, byId: string, patch: SettingsPatch)
   if (patch.wordChoices !== undefined) st.wordChoices = patch.wordChoices;
   if (patch.hints !== undefined) st.hints = patch.hints;
   if (patch.wordMode !== undefined) st.wordMode = patch.wordMode;
-  if (patch.difficulty !== undefined) st.difficulty = patch.difficulty;
+  if (patch.difficulties !== undefined && patch.difficulties.length > 0) {
+    st.difficulties = [...new Set(patch.difficulties)];
+  } else if (patch.difficulty !== undefined) {
+    if (patch.difficulty === "mixed") {
+      st.difficulties = [...DIFFICULTY_LEVELS];
+    } else {
+      st.difficulties = [patch.difficulty];
+    }
+  }
   if (patch.packs !== undefined) st.packs = [...new Set(patch.packs)];
   if (patch.customOnly !== undefined) st.customOnly = patch.customOnly;
   if (patch.customWordsText !== undefined) {
@@ -729,7 +749,8 @@ export function viewFor(s: GameState, viewerId: string, now: number): RoomView {
       wordChoices: st.wordChoices,
       hints: st.hints,
       wordMode: st.wordMode,
-      difficulty: st.difficulty,
+      difficulties: st.difficulties,
+      difficulty: st.difficulties.length === 1 ? st.difficulties[0]! : "mixed",
       packs: st.packs,
       customOnly: st.customOnly,
       customWordCount: st.customWords.length,

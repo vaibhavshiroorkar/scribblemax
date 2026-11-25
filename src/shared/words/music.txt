@@ -1,33 +1,54 @@
 # Music
 accordion
+acoustic guitar
+amplifier
 bagpipes
 banjo
 bass guitar
+bassoon
 bell
+bongo drums
+bugle
 cello
 choir
+clarinet
 concert
 conductor
 cymbals
 drum kit
 electric guitar
 flute
+french horn
 gong
+grand piano
 guitar
 harmonica
 harp
 headphones
 karaoke
+keyboard
+lute
+mandolin
 maracas
+metronome
 microphone
 music box
+music note
+music stand
+oboe
 orchestra
+organ
 piano
+piccolo
 record player
+recorder
+rock band
 saxophone
+sheet music
 sitar
+snare drum
 speaker
-tabla
+synthesizer
 tambourine
 triangle
 trombone
@@ -36,7 +57,3 @@ tuba
 ukulele
 violin
 xylophone
-metronome
-rock band
-dhol
-music note

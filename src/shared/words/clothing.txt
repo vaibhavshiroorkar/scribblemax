@@ -1,24 +1,46 @@
 # Clothing
 apron
+ascot
+bandana
+baseball cap
 bathrobe
 beanie
 belt
 beret
+bikini
+blazer
+blouse
 boots
 bow tie
+bowler hat
+boxing gloves
 bracelet
 cap
 cape
 cardigan
+cargo pants
+cowboy boots
 cowboy hat
 crown
+cufflinks
+denim jacket
+diaper
 dress
+earmuffs
 earrings
+evening gown
+fedora
 flip flops
+football helmet
+glasses
 gloves
+goggles
+graduation cap
 hair clip
+hairband
 handbag
 headband
+helmet
 high heels
 hoodie
 jacket
@@ -26,34 +48,51 @@ jeans
 kimono
 lab coat
 leggings
+lehenga
+leotard
+life jacket
 mittens
+moccasins
 necklace
-pajamas
+nightgown
 overalls
+pajamas
+panama hat
+parka
 poncho
 raincoat
 ring
-saree
 sandals
 scarf
+shawl
 shorts
 skirt
 slippers
 sneakers
+snow boots
 socks
+sombrero
+spacesuit
 suit
 sunglasses
+suspenders
 sweater
 swimsuit
 t-shirt
+tiara
 tie
 top hat
+trench coat
 turban
+turtleneck
 tutu
+tuxedo
 uniform
+veil
 vest
+visor
 watch
 wedding dress
+wetsuit
 wig
-kurta
-lehenga
+winter coat

@@ -1,61 +1,89 @@
 # Jobs
 actor
+archaeologist
+architect
 artist
 astronaut
+athlete
+author
 baker
+banker
 barber
+bartender
+blacksmith
 builder
 butcher
+captain
 carpenter
 cashier
 chef
 clown
 coach
+comedian
+conductor
+construction worker
+cook
+courier
 dancer
+delivery driver
 dentist
 detective
-doctor
 DJ
+doctor
 electrician
 farmer
+filmmaker
 firefighter
 fisherman
+flight attendant
 florist
 gardener
 judge
+king
 lawyer
 librarian
 lifeguard
 magician
 mail carrier
 mechanic
+mime
 miner
+model
 musician
+news reporter
 nurse
+optician
 painter
+paramedic
 pharmacist
 photographer
 pilot
 plumber
 police officer
+politician
+postman
+principal
 programmer
+queen
+reporter
 sailor
 scientist
 sculptor
 security guard
 singer
 soldier
+spy
 surgeon
 tailor
 taxi driver
 teacher
+tour guide
+train conductor
+translator
 vet
+veterinarian
 waiter
+waitress
+writer
 YouTuber
 zookeeper
-spy
-king
-queen
-news reporter
-delivery driver
-mime

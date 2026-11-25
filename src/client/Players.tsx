@@ -54,6 +54,29 @@ export function Players({ view, send, voice }: Props) {
               <span class="player-name">
                 {p.name}
                 {p.id === view.you && <span class="you"> (you)</span>}
+                {p.id === view.hostId && (
+                  <span class="badge-role badge-host" title="Room host" aria-label="Host">
+                    👑
+                  </span>
+                )}
+                {p.id === view.drawerId && view.phase !== "lobby" && (
+                  <span
+                    class="badge-role badge-drawer"
+                    title="Currently drawing"
+                    aria-label="Drawing"
+                  >
+                    ✏️
+                  </span>
+                )}
+                {p.guessed && (
+                  <span
+                    class="badge-role badge-guessed"
+                    title="Guessed correctly!"
+                    aria-label="Guessed"
+                  >
+                    ✓
+                  </span>
+                )}
               </span>
               <span class="player-tags">{tags.join(" / ")}</span>
             </div>

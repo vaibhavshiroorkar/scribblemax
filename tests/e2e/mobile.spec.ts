@@ -50,7 +50,11 @@ async function hostAndGuest(browser: Browser, options: ContextOptions) {
 async function startTurn(host: Page, guest: Page): Promise<string> {
   await host.getByRole("button", { name: "Start game" }).click();
   const first = host.locator(".choice").first();
-  const word = (await first.innerText()).trim();
+  const wordEl = first.locator(".choice-text");
+  const word =
+    (await wordEl.count()) > 0
+      ? (await wordEl.innerText()).trim()
+      : ((await first.getAttribute("data-word")) ?? (await first.innerText())).trim();
   await first.click();
   await expect(guest.getByText("Guess this")).toBeVisible();
   return word;
@@ -332,6 +336,132 @@ test("the host reopening the link in a new tab is still the host", async ({ brow
   await expect(again.locator(".player.me")).toContainText("Ana");
   await expect(guest.page.locator(".player")).toHaveCount(2); // no "Ana 2"
   await expect(host.page.getByText("You opened this room in another tab.")).toBeVisible();
+  await host.context.close();
+  await guest.context.close();
+});
+
+test("difficulty is a multi-select dropdown supporting checkbox combinations", async ({
+  browser,
+}, info) => {
+  const { host, guest } = await hostAndGuest(browser, phone(info));
+  const diffSelect = host.page.locator(".difficulty-select");
+  const summary = diffSelect.locator("summary");
+  await expect(summary).toContainText("Easy, Medium, Hard");
+
+  await summary.click();
+  // Uncheck Hard
+  await diffSelect.getByRole("checkbox", { name: "Hard" }).uncheck();
+  await expect(summary).toHaveText(/Easy,\s*Medium/);
+
+  // Guest sees the updated difficulty selection
+  await expect(guest.page.locator(".difficulty-select summary")).toHaveText(/Easy,\s*Medium/);
+
+  await host.context.close();
+  await guest.context.close();
+});
+
+test("drawer can toggle zoom out mode to get extra canvas margin", async ({ browser }, info) => {
+  const { host, guest } = await hostAndGuest(browser, phone(info));
+  await startTurn(host.page, guest.page);
+
+  const board = host.page.locator(".board");
+  await expect(board).not.toHaveClass(/is-zoomed-out/);
+
+  const zoomBtn = host.page.getByRole("button", { name: "Zoom out board" });
+  await zoomBtn.click();
+  await expect(board).toHaveClass(/is-zoomed-out/);
+
+  const resetBtn = host.page.getByRole("button", { name: "Fit to screen" });
+  await resetBtn.click();
+  await expect(board).not.toHaveClass(/is-zoomed-out/);
+
+  await host.context.close();
+  await guest.context.close();
+});
+
+test("theme and sound toggles work from top bar", async ({ browser }, info) => {
+  const { host, guest } = await hostAndGuest(browser, phone(info));
+  await startTurn(host.page, guest.page);
+
+  const soundBtn = host.page.locator(".topbar-btn").first();
+  await expect(soundBtn).toHaveAttribute("title", "Mute sound");
+  await soundBtn.click();
+  await expect(soundBtn).toHaveAttribute("title", "Unmute sound");
+
+  const themeBtn = host.page.locator(".topbar-btn").nth(1);
+  await themeBtn.click();
+  const theme = await host.page.evaluate(() => document.documentElement.getAttribute("data-theme"));
+  expect(theme).toBe("dark");
+
+  await host.context.close();
+  await guest.context.close();
+});
+
+test("custom words shows live tag preview", async ({ browser }, info) => {
+  const { host, guest } = await hostAndGuest(browser, phone(info));
+  const textarea = host.page.locator(".custom-words textarea");
+  await textarea.fill("rainbow, spaceship, pizza");
+
+  const tags = host.page.locator(".custom-word-tag");
+  await expect(tags).toHaveCount(3);
+  await expect(tags.first()).toHaveText("rainbow");
+
+  await host.context.close();
+  await guest.context.close();
+});
+
+test("guessers can like/dislike drawing and send emoji reactions", async ({ browser }, info) => {
+  const { host, guest } = await hostAndGuest(browser, phone(info));
+  await startTurn(host.page, guest.page);
+
+  // Guesser sees reaction bar
+  const reactionBar = guest.page.locator(".reaction-bar");
+  await expect(reactionBar).toBeVisible();
+
+  // Guesser clicks like button
+  const likeBtn = reactionBar.locator(".vote-btn").first();
+  await likeBtn.click();
+
+  // Both see rating badge with 1 like
+  await expect(guest.page.locator(".rating-like")).toContainText("1");
+  await expect(host.page.locator(".rating-like")).toContainText("1");
+
+  // Guesser clicks flame emoji
+  const fireBtn = reactionBar.locator(".emoji-btn").filter({ hasText: "🔥" });
+  await fireBtn.click();
+  await expect(host.page.locator(".floating-emoji").filter({ hasText: "🔥" })).toBeVisible();
+
+  await host.context.close();
+  await guest.context.close();
+});
+
+test("drawer can undo and redo strokes", async ({ browser }, info) => {
+  const { host, guest } = await hostAndGuest(browser, phone(info));
+  await startTurn(host.page, guest.page);
+
+  // Redo button is initially disabled
+  const redoBtn = host.page.getByRole("button", { name: /Redo/i });
+  await expect(redoBtn).toBeDisabled();
+
+  // Drawer draws a stroke
+  const board = host.page.locator("canvas");
+  const box = (await board.boundingBox())!;
+  await host.page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.3);
+  await host.page.mouse.down();
+  await host.page.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.6, { steps: 5 });
+  await host.page.mouse.up();
+
+  // Undo button
+  const undoBtn = host.page.getByRole("button", { name: /Undo/i });
+  await undoBtn.click();
+
+  // Redo button becomes enabled
+  await expect(redoBtn).toBeEnabled();
+
+  // Click redo
+  await redoBtn.click();
+  await expect(redoBtn).toBeDisabled();
+
   await host.context.close();
   await guest.context.close();
 });

@@ -1,105 +1,130 @@
 # Places
 airport
-bakery
-bank
-barn
-cave
-church
-circus
-desert
-farm
-forest
-garage
-hospital
-igloo
-jungle
-library
-museum
-office
-park
-playground
-prison
-pyramid
-restaurant
-school
-skyscraper
-stadium
-supermarket
-swimming pool
-temple
-theater
-zoo
 amusement park
 aquarium
 arcade
+art gallery
+attic
+bakery
+balcony
+bank
+barbershop
+barn
+basement
+bathroom
+beach
+bedroom
+Big Ben
+bookstore
 bowling alley
+bus station
 bus stop
+butcher shop
 cafe
 campsite
 canyon
+car wash
 casino
+castle
+cave
 cemetery
+church
+cinema
+circus
 city
 classroom
-cinema
+clinic
 clock tower
+coffee shop
 construction site
+courthouse
 courtroom
 dentist office
+department store
+desert
+desert island
+diner
+dock
+drive-in
 dungeon
+Eiffel Tower
+factory
+farm
 fire station
+flea market
+forest
+garage
+garden
 gas station
 glacier
 golf course
+Great Wall
+greenhouse
 gym
 harbor
+hospital
 hotel
+ice cream parlor
 ice rink
+igloo
+jail
+jungle
 kitchen
 laboratory
 lake
+laundromat
+library
+lighthouse
 mall
 mansion
 market
+mosque
+movie theater
+museum
 north pole
+observatory
 ocean
+office
 palace
+park
 parking lot
+pharmacy
+pier
+planetarium
+playground
 police station
 post office
+prison
+pyramid
 rainforest
+restaurant
 river
 rooftop
 sauna
+school
 skate park
 ski resort
+skyscraper
 space station
 stable
+stadium
+Statue of Liberty
 subway
+supermarket
 swamp
+swimming pool
+Taj Mahal
+temple
 tennis court
+theater
+theme park
 toll booth
 train station
 treehouse
 tunnel
 university
-bathroom
-bedroom
-attic
-basement
-balcony
-garden
-greenhouse
-mosque
 village
-factory
-Eiffel Tower
-Statue of Liberty
-Taj Mahal
-Great Wall
-Big Ben
-lighthouse
-pier
-car wash
-drive-in
+warehouse
 water park
+windmill
+zoo

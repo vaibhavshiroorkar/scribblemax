@@ -75,4 +75,83 @@ describe("word difficulty", () => {
     const msg = { t: "settings", patch: { difficulty: "extreme" } };
     expect(clientMessageSchema.safeParse(msg).success).toBe(false);
   });
+
+  it("supports multiple difficulties selection (e.g. easy + medium)", () => {
+    const pool = buildWordPool({
+      packs: ["general", "actions"],
+      customWords: [],
+      customOnly: false,
+      difficulties: ["easy", "medium"],
+    });
+    expect(pool.length).toBeGreaterThan(50);
+    for (const w of pool) {
+      const pack = PACKS.general.words.includes(w) ? "general" : "actions";
+      const diff = wordDifficulty(w, pack);
+      expect(["easy", "medium"]).toContain(diff);
+      expect(diff).not.toBe("hard");
+    }
+  });
+
+  it("offers only words from selected difficulties in a game", () => {
+    const s = createGame("DEF456", 0);
+    let n = 0;
+    const ids = ["A", "B"].map(
+      (name) =>
+        join(s, { token: `token-${name}-xxxxxxxxxxxx`, name, avatar }, 0, () => `p${++n}`).playerId,
+    );
+    updateSettings(s, ids[0]!, { difficulties: ["easy", "medium"], packs: ["general", "actions"] });
+    for (let i = 0; i < 20; i++) {
+      s.phase = "lobby";
+      startGame(s, ids[0]!, 0, Math.random);
+      for (const w of s.wordChoices) {
+        const pack = PACKS.general.words.includes(w) ? "general" : "actions";
+        expect(["easy", "medium"]).toContain(wordDifficulty(w, pack));
+        expect(wordDifficulty(w, pack)).not.toBe("hard");
+      }
+    }
+  });
+
+  it("validates difficulties array in protocol schema", () => {
+    expect(
+      clientMessageSchema.safeParse({ t: "settings", patch: { difficulties: ["easy", "hard"] } })
+        .success,
+    ).toBe(true);
+    expect(
+      clientMessageSchema.safeParse({ t: "settings", patch: { difficulties: [] } }).success,
+    ).toBe(false);
+    expect(
+      clientMessageSchema.safeParse({ t: "settings", patch: { difficulties: ["superhard"] } })
+        .success,
+    ).toBe(false);
+  });
+
+  it("ensures no Hindi words are in any word pack", () => {
+    const indianTerms = new Set([
+      "saree",
+      "kurta",
+      "samosa",
+      "biryani",
+      "curry",
+      "dosa",
+      "jalebi",
+      "naan",
+      "pani puri",
+      "paratha",
+      "roti",
+      "vada pav",
+      "idli",
+      "chai",
+      "tabla",
+      "dhol",
+      "diya",
+      "rakhi",
+      "rangoli",
+      "kabaddi",
+    ]);
+    for (const id of PACK_IDS) {
+      for (const w of PACKS[id].words) {
+        expect(indianTerms.has(w.toLowerCase()), `${id} contains ${w}`).toBe(false);
+      }
+    }
+  });
 });

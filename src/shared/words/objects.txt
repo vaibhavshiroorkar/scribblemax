@@ -1,161 +1,299 @@
 # Objects around the house and office
-alarm clock
-backpack
-battery
-bell
-belt
-blender
-calculator
-calendar
-chess
-comb
-computer
-couch
-crayon
-curtain
-dice
-doorbell
-fan
-flashlight
-fridge
-headphones
-iron
-jar
-keyboard
-kettle
-laptop
-light bulb
-mailbox
-microphone
-mirror
-mop
-mug
-nail
-needle
-paperclip
-plug
-radio
-remote
-ring
-rope
-ruler
-safe
-shovel
-soap
-spoon
-stapler
-suitcase
-television
-toilet
-toothbrush
-wallet
-watch
 air conditioner
+alarm clock
+anchor
+anvil
 apron
+arcade machine
 armchair
 axe
+backpack
+barbecue grill
+barrel
+baseball bat
+basketball hoop
 bathtub
+battery
+beaker
+bed
+bell
+belt
+bicycle
+binoculars
+blackboard
+blanket
+blender
+bookcase
+bookmark
 bookshelf
+boombox
+boomerang
 bottle opener
+briefcase
+broom
 cabinet
+calculator
+calendar
+camera
+candle
+canteen
+cardboard box
 carpet
+cassette tape
 ceiling fan
+chainsaw
+chair
+chandelier
 charger
+chess
+chessboard
 chopsticks
 clipboard
+clock
 closet
+clothes hanger
 clothespin
 coat rack
+coffee maker
+comb
+compass
+computer
+computer mouse
 cooler
 cork
+corkscrew
+couch
+cradle
+crayon
 crowbar
+crystal ball
+curtain
 cushion
 cutting board
+desk
 desk lamp
+dice
+dictionary
 dishwasher
+diving board
+doorbell
+doorknob
 doormat
 drawer
 drill
+drumsticks
 dryer
 duct tape
+dumbbell
 dustbin
+dustpan
 earbuds
 easel
-extension cord
+envelope
 eraser
+extension cord
+eyeglasses
+fan
 faucet
+feather duster
 file folder
 fire extinguisher
+fireplace
+first aid kit
+fishing rod
+flag
+flashlight
+flask
+floppy disk
 flower pot
-picture frame
+flute
+folding chair
+fountain pen
 freezer
+fridge
 funnel
+globe
 glue stick
+goggles
 grater
+guitar
 hair dryer
+hairbrush
+hammer
+hammock
+handcuffs
+harmonica
+headphones
 highlighter
 hook
 hot water bottle
+hourglass
 ice tray
+iron
 ironing board
+jack-in-the-box
+jar
 joystick
+kettle
+key
+keyboard
 keychain
 knife
+ladder
+lamp
+lantern
+laptop
 laundry basket
+lawnmower
+letter opener
+light bulb
+lighter
+luggage
 lunchbox
+magnifying glass
+mailbox
 marker
+matches
 matchstick
 measuring tape
+megaphone
+microphone
+microscope
 microwave
+mirror
+mop
 mouse trap
+mousepad
+mousetrap
+mug
+music box
+nail
 nail clipper
+nail clippers
 napkin
+necklace
+needle
+notepad
 oven
 padlock
+paintbrush
+palette
 pan
+paper clip
+paperclip
+parachute
+pen
+pencil
 pencil sharpener
+pendulum
+pepper shaker
 perfume
+phonograph
+photo frame
+piano
+picture frame
+piggy bank
+pillow
+pinwheel
 pliers
+plug
+pocket knife
+pocket watch
+postcard
+poster
+power socket
 printer
+projector
 push pin
 quilt
+radio
 razor
+record player
+refrigerator
+remote
+remote control
+ring
+rocking chair
 rolling pin
+rope
 rubber band
+rubber duck
+ruler
+safe
+safety pin
 salt shaker
 sandpaper
-weighing scale
+saxophone
+scale
+scissors
 screwdriver
+sewing machine
 shampoo
+shovel
 shower
 sink
+skateboard
+slot machine
 smartphone
 smoke detector
-power socket
+snow globe
+soap
+soap dispenser
 speaker
+sponge
+spoon
 spray bottle
 staircase
+stapler
+stethoscope
 stool
+stopwatch
 stove
 straw
+suitcase
+sunglasses
 sunscreen
 table
 tablet
 tape
+telescope
+television
+thermometer
 thermos
+thimble
 tissue box
+toaster
+toilet
 toilet paper
 tongs
+toolbox
+toothbrush
 towel
 trash can
 tripod
+trumpet
 tweezers
+typewriter
+umbrella
 USB stick
+vacuum cleaner
+vase
+violin
+wallet
 wardrobe
 washing machine
+watch
 water bottle
+watering can
 webcam
+weighing scale
+wheelbarrow
 wheelchair
+whistle
 whiteboard
+wind chime
 window
 wrench
+wristwatch
+yo-yo
+zipper

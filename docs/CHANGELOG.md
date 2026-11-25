@@ -5,7 +5,18 @@ Open work is in [PENDING](PENDING.md); reasons are in [DECISIONS](DECISIONS.md).
 
 ## Unreleased
 
-Nothing yet.
+- Reactions: guessers can like or dislike a drawing and send floating emoji.
+- Sound effects (your turn, correct guess, last 10 seconds, game over,
+  reactions) with a mute button, and confetti.
+- Light and dark theme button in the top bar.
+- Drawing: redo, keyboard shortcuts, a zoom-out mode, and saving the drawing
+  as a PNG.
+- Difficulty is now any mix of Easy, Medium and Hard.
+- Turn results show guess order and can be minimized to see the drawing.
+  Player rows have host, drawing and guessed badges. The top bar names the
+  drawer.
+- Word choices show a difficulty badge. Custom words show a live preview.
+- Word packs grew to about 2,500 words. The India pack is gone.
 
 ## 0.4.1 (2026-11-20): Host survives refreshes, pack dropdown
 

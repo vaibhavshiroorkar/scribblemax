@@ -14,6 +14,16 @@ Unreleased section of [CHANGELOG](CHANGELOG.md) in the same commit.
 
 ## Next milestone: hardening (0.5.0)
 
+- [ ] Reactions accept any text up to 8 characters, so a modified client can
+      leak a short word to guessers, outside the chat rules. Accept only the
+      known emoji on the server, and check the phase and sender.
+- [ ] Reactions share the chat rate limit: a few quick ones block a guess.
+      Give them their own bucket. Votes also count every tap, so one player
+      can like many times.
+- [ ] Redo sends a whole stroke in one message. A stroke with more ops than
+      MAX_OPS_PER_MESSAGE is rejected, so guessers do not see the redo.
+- [ ] Word choice badges rate every word as General, so words from weighted
+      packs (Actions and others) can show the wrong difficulty.
 - [ ] Measure the request count of one real game in the Cloudflare dashboard
       and replace the budget estimate in DECISIONS with the number.
 - [ ] Grow the phone tests (`tests/e2e`, done for one turn, reload, layout,
@@ -35,13 +45,12 @@ Unreleased section of [CHANGELOG](CHANGELOG.md) in the same commit.
       full. Possible fix: let a new player take an away seat's place when the
       room is full. For now the host can kick away players.
 - [ ] Vote-kick (majority), alongside the host kick that exists now.
-- [ ] Sound effects (correct guess, tick in last 10 s), with a mute toggle.
 - [ ] Test the silent dead-socket recovery (heartbeat) on a real phone:
       lock it for a minute mid-game, unlock, and check it rejoins at once.
 - [ ] Persist canvas ops in batches so a late joiner gets the full drawing
       even after eviction (see DECISIONS, "Canvas history in memory only").
 - [ ] Movies and TV word pack (planned, not yet written).
-- [ ] Grow the word packs; review for words that are too hard to draw.
+- [ ] Review the word packs for words that are too hard to draw.
 - [ ] Check dark mode in the browser (styles exist, not yet looked at).
 - [ ] Accessibility pass: keyboard play, screen-reader labels on the board.
 

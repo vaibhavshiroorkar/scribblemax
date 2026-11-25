@@ -10,9 +10,14 @@
 export const DIFFICULTY_LEVELS = ["easy", "medium", "hard"] as const;
 export type DifficultyLevel = (typeof DIFFICULTY_LEVELS)[number];
 
-/** The lobby setting: one level, or "mixed" for every word. */
-export const DIFFICULTY_SETTINGS = ["mixed", ...DIFFICULTY_LEVELS] as const;
-export type DifficultySetting = (typeof DIFFICULTY_SETTINGS)[number];
+export const DIFFICULTY_LABELS: Record<DifficultyLevel, string> = {
+  easy: "Easy",
+  medium: "Medium",
+  hard: "Hard",
+};
+
+/** Backwards compatibility alias for older state loaders */
+export type DifficultySetting = "mixed" | DifficultyLevel;
 
 /** How much harder a pack's words are than plain nouns. */
 const PACK_WEIGHT: Record<string, number> = {
@@ -30,7 +35,6 @@ const PACK_WEIGHT: Record<string, number> = {
   sports: 1,
   jobs: 1,
   party: 1,
-  india: 1,
   nsfw: 1,
   actions: 1.5,
   custom: 0,
@@ -82,7 +86,6 @@ const ALWAYS_HARD = new Set([
   "monsoon",
   "graduation",
   "rebound",
-  "namaste",
   "ex",
   "honeymoon",
   "breakup",

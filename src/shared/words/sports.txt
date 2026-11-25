@@ -4,66 +4,100 @@ arm wrestling
 badminton
 baseball
 basketball
-boxing glove
+beach volleyball
+billiards
+bobsled
+bodybuilding
 bowling
+boxing
+boxing glove
 canoeing
+cheerleader
 cricket
 cricket bat
 curling
+cycling
 darts
+decathlon
 discus
+discus throw
+diving
 diving board
 dodgeball
+equestrian
 fencing
 figure skating
+finish line
+fishing
 football
+frisbee
+goalkeeper
 golf
 gymnastics
 hammer throw
+handball
+hang gliding
 high jump
 hockey
+home run
 horse racing
 hurdles
 ice hockey
 javelin
 judo
-kabaddi
 karate
 kayaking
+kickboxing
 kite surfing
+lacrosse
 long jump
 marathon
+martial arts
+motocross
 mountain biking
+paddleboarding
+paintball
 paragliding
+penalty kick
 ping pong
 pole vault
 polo
 punching bag
+rafting
 referee
 relay race
 rock climbing
+roller skating
+rowing
 rugby
 running track
 sailing
 scuba diving
 shot put
 skateboarding
+skeleton
 skiing
 skydiving
+slam dunk
 snooker
 snowboarding
+soccer
 soccer ball
+softball
+speed skating
+squash
 sumo wrestling
 surfing
+swimming
+table tennis
+taekwondo
 tennis
+track and field
+triathlon
 tug of war
 volleyball
 water polo
 weightlifting
+windsurfing
+wrestling
 yoga mat
-goalkeeper
-penalty kick
-slam dunk
-home run
-finish line
-cheerleader

@@ -1,155 +1,239 @@
 # Animals
+albatross
+alligator
+alpaca
 ant
-bat
-bear
-bee
-camel
-cat
-chicken
-cow
-crab
-crocodile
-deer
-dog
-dolphin
-donkey
-duck
-eagle
-elephant
-flamingo
-fox
-frog
-giraffe
-goat
-gorilla
-hedgehog
-hippo
-horse
-kangaroo
-koala
-ladybug
-lion
-lobster
-monkey
-mouse
-owl
-panda
-parrot
-peacock
-penguin
-pig
-rabbit
-raccoon
-rhino
-scorpion
-seahorse
-sheep
-skunk
-sloth
-snake
-squirrel
-starfish
-swan
-tiger
-turtle
-walrus
-wolf
-worm
 anteater
+antelope
 armadillo
 baboon
 badger
+barracuda
+bat
+bear
 beaver
+bee
+beetle
 bison
+black bear
+blue jay
+blue whale
+boa constrictor
+bobcat
 buffalo
 bull
+bulldog
+bumblebee
+buzzard
+camel
+canary
+cardinal
+cat
 caterpillar
+centipede
 chameleon
 cheetah
+chicken
 chimpanzee
+chinchilla
 chipmunk
+cicada
 cobra
+cockatoo
 cockroach
+cow
+coyote
+crab
+crocodile
 crow
+dachshund
+deer
+dingo
+dog
+dolphin
+donkey
 dragonfly
+duck
+eagle
+earthworm
 eel
+electric eel
+elephant
 emu
+falcon
 ferret
+finch
 firefly
+flamingo
+flying squirrel
+fox
+frog
 gazelle
+gecko
+gerbil
+giant panda
+gibbon
+giraffe
+goat
+golden eagle
 goldfish
 goose
+gorilla
 grasshopper
+grizzly bear
+groundhog
 guinea pig
-hamster
-hawk
 hammerhead shark
+hamster
+hare
+hawk
+hedgehog
+hermit crab
+heron
+hippo
+hippopotamus
+hornet
+horse
 hummingbird
 hyena
 iguana
+impala
+jackal
 jaguar
+jellyfish
+kangaroo
 killer whale
+king cobra
+kingfisher
+kitten
+kiwi bird
+koala
+koi fish
+komodo dragon
+ladybug
 lamb
+lemur
 leopard
+lion
 lizard
 llama
+lobster
 lynx
+macaw
+magpie
+mallard
 manatee
+manta ray
+mantis
+marmot
 meerkat
+mink
 mole
+mongoose
+monkey
 moose
 mosquito
 moth
+mountain goat
+mountain lion
+mouse
 mule
 narwhal
+newt
+nightingale
+ocelot
+octopus
+opossum
 orangutan
+orca
 ostrich
 otter
+owl
+ox
+oyster
+panda
 panther
+parrot
+partridge
+peacock
 pelican
+penguin
+pheasant
+pig
 pigeon
 piranha
 platypus
 polar bear
+poodle
 porcupine
+praying mantis
+pufferfish
 puffin
 puppy
-kitten
+python
+quail
+rabbit
+raccoon
 rattlesnake
+raven
+red panda
 reindeer
+rhino
+rhinoceros
+roadrunner
 robin
 rooster
+salamander
 salmon
+sandpiper
+scorpion
+sea lion
+sea turtle
 seagull
+seahorse
 seal
+sheep
 shrimp
+skunk
+sloth
 slug
+snail
+snake
+snapping turtle
+snow leopard
 sparrow
 squid
+squirrel
+starfish
 stingray
 stork
+swallow
+swan
 swordfish
+tadpole
 tarantula
+tasmanian devil
 termite
+tiger
+toad
+tortoise
 toucan
+tree frog
+trout
 turkey
+turtle
 vulture
+walrus
 warthog
 wasp
 weasel
+white tiger
+wild boar
+wildebeest
+wolf
+wolverine
+wombat
 woodpecker
+worm
 yak
-dachshund
-poodle
-bulldog
-red panda
-sea lion
-tortoise
-snow leopard
-koi fish
-hermit crab
-beetle
-centipede
-toad
-ox
-alpaca
+zebra

@@ -1,11 +1,14 @@
+import { useEffect, useRef } from "preact/hooks";
 import { BoardOverlay } from "./Overlays";
 import { Canvas } from "./Canvas";
 import { Chat } from "./Chat";
 import { Lobby } from "./Lobby";
 import { Players } from "./Players";
+import { Reactions } from "./Reactions";
 import { TopBar } from "./TopBar";
 import { forgetRoom, type Profile } from "./identity";
-import { useEffect } from "preact/hooks";
+import { launchConfetti } from "./confetti";
+import { playCorrect, playTurnStart } from "./sound";
 import { useRoom, type Status } from "./useRoom";
 import { useAppHeight } from "./viewport";
 import { useWakeLock } from "./wakeLock";
@@ -38,12 +41,29 @@ export function RoomScreen(props: { code: string; profile: Profile; goHome: () =
     props.goHome();
   };
 
-  // Android can buzz when it is your turn to pick a word (iOS has no
-  // vibration API for web pages), so a player looking away notices.
+  // Android can buzz and play audio when it is your turn to pick a word
   const myTurn = view?.phase === "choosing" && view.drawerId === view.you;
   useEffect(() => {
-    if (myTurn) navigator.vibrate?.([120, 80, 120]);
+    if (myTurn) {
+      navigator.vibrate?.([120, 80, 120]);
+      playTurnStart();
+    }
   }, [myTurn]);
+
+  // Play sound when someone guesses correctly, and shower confetti for yourself
+  const lastLineRef = useRef<unknown>(null);
+  useEffect(() => {
+    const latest = room.chat.at(-1);
+    if (!latest || latest === lastLineRef.current) return;
+    lastLineRef.current = latest;
+    if (latest.kind === "correct") {
+      playCorrect();
+      if (view && latest.fromId === view.you) {
+        launchConfetti(45);
+      }
+    }
+  }, [room.chat, view]);
+
   if (ended) {
     return (
       <main class="home">
@@ -87,6 +107,10 @@ export function RoomScreen(props: { code: string; profile: Profile; goHome: () =
               ) : (
                 <div class="board-wrap">
                   <Canvas
+                    room={room}
+                    canDraw={view.phase === "drawing" && view.drawerId === view.you}
+                  />
+                  <Reactions
                     room={room}
                     canDraw={view.phase === "drawing" && view.drawerId === view.you}
                   />

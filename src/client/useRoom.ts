@@ -55,6 +55,7 @@ export function useRoom(code: string, profile: Profile) {
   const canvasListeners = useRef(new Set<(e: CanvasEvent) => void>());
   const canvasHistory = useRef<DrawOp[]>([]);
   const rtcListeners = useRef(new Set<(from: string, signal: RtcSignal) => void>());
+  const reactionListeners = useRef(new Set<(e: { fromId: string; emoji: string }) => void>());
   /** Routes for voice; STUN until the server sends its list. */
   const ice = useRef<{ servers: IceServer[]; relay: boolean }>({
     servers: [{ urls: ["stun:stun.cloudflare.com:3478"] }],
@@ -110,6 +111,9 @@ export function useRoom(code: string, profile: Profile) {
         case "kicked":
           stopped = true;
           setStatus("kicked");
+          break;
+        case "reaction":
+          reactionListeners.current.forEach((fn) => fn({ fromId: msg.fromId, emoji: msg.emoji }));
           break;
       }
     };
@@ -253,6 +257,18 @@ export function useRoom(code: string, profile: Profile) {
 
   const getIce = useCallback(() => ice.current, []);
 
+  const onReaction = useCallback((fn: (e: { fromId: string; emoji: string }) => void) => {
+    reactionListeners.current.add(fn);
+    return () => void reactionListeners.current.delete(fn);
+  }, []);
+
+  const react = useCallback(
+    (emoji: string) => {
+      send({ t: "react", emoji });
+    },
+    [send],
+  );
+
   return {
     view,
     chat,
@@ -266,6 +282,8 @@ export function useRoom(code: string, profile: Profile) {
     getCanvas,
     onRtc,
     getIce,
+    onReaction,
+    react,
   };
 }
 

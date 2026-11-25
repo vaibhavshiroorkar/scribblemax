@@ -7,7 +7,16 @@
 // docs/DECISIONS.md) for no visible gain.
 import { useEffect, useRef, useState } from "preact/hooks";
 import { BRUSH_SIZES, CANVAS_HEIGHT, CANVAS_WIDTH, type DrawOp } from "../shared/protocol";
-import { BrushIcon, ClearIcon, EraserIcon, FillIcon, UndoIcon } from "./Icons";
+import {
+  BrushIcon,
+  ClearIcon,
+  EraserIcon,
+  FillIcon,
+  RedoIcon,
+  UndoIcon,
+  ZoomInIcon,
+  ZoomOutIcon,
+} from "./Icons";
 import { loadRecentColors, MAX_RECENT_COLORS, saveRecentColors } from "./identity";
 import { drawPolyline, PAPER, RES, renderAll, renderOp, setBoardUnits } from "./render";
 import type { RoomHandle } from "./useRoom";
@@ -48,6 +57,11 @@ export function Canvas({ room, canDraw }: Props) {
   /** Phones only: the palette is a popover behind the color button. */
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [recent, setRecent] = useState<string[]>(loadRecentColors);
+  /** Zoom out mode for drawer to get extra margin around canvas */
+  const [zoomOut, setZoomOut] = useState(false);
+  /** Stack of strokes that have been undone, for redo */
+  const undoneStack = useRef<DrawOp[][]>([]);
+  const [canRedo, setCanRedo] = useState(false);
 
   const pickColor = (c: string, close = true) => {
     setColor(c);
@@ -108,6 +122,10 @@ export function Canvas({ room, canDraw }: Props) {
       send([{ k: "line", s: s.id, c: strokeColor(), w, p: s.pending }]);
       s.sentAny = true;
       s.pending = s.pending.slice(-2);
+      if (undoneStack.current.length > 0) {
+        undoneStack.current = [];
+        setCanRedo(false);
+      }
     }
     if (final) {
       clearInterval(flushTimer.current);
@@ -132,6 +150,10 @@ export function Canvas({ room, canDraw }: Props) {
     const [x, y] = toCanvas(e);
     const id = Math.random().toString(36).slice(2, 10);
     if (tool === "fill") {
+      if (undoneStack.current.length > 0) {
+        undoneStack.current = [];
+        setCanRedo(false);
+      }
       const op: DrawOp = { k: "fill", s: id, c: color, x, y };
       renderOp(c, op);
       send([op]);
@@ -160,8 +182,10 @@ export function Canvas({ room, canDraw }: Props) {
 
   const onUp = () => flush(true);
 
-  // If the turn ends mid-stroke, drop the stroke.
+  // If the turn ends mid-stroke, drop the stroke and reset redo history.
   useEffect(() => {
+    undoneStack.current = [];
+    setCanRedo(false);
     if (!canDraw && stroke.current) {
       clearInterval(flushTimer.current);
       stroke.current = null;
@@ -171,9 +195,85 @@ export function Canvas({ room, canDraw }: Props) {
   const undo = () => {
     const c = ctx();
     if (!c) return;
+    const current = room.getCanvas();
+    const last = current.at(-1);
+    if (last && (last.k === "line" || last.k === "fill")) {
+      const strokeOps = current.filter((o) => (o.k === "line" || o.k === "fill") && o.s === last.s);
+      if (strokeOps.length > 0) {
+        undoneStack.current.push(strokeOps);
+        setCanRedo(true);
+      }
+    }
     send([{ k: "undo" }]);
     renderAll(c, room.getCanvas());
   };
+
+  const redo = () => {
+    const c = ctx();
+    if (!c || undoneStack.current.length === 0) return;
+    const strokeOps = undoneStack.current.pop();
+    setCanRedo(undoneStack.current.length > 0);
+    if (!strokeOps || strokeOps.length === 0) return;
+    send(strokeOps);
+    renderAll(c, room.getCanvas());
+  };
+
+  // Keyboard shortcuts: Ctrl+Z (undo), Ctrl+Y (redo), B (brush), E (eraser), F (fill), 1-4 (sizes), Z (zoom)
+  useEffect(() => {
+    if (!canDraw) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)
+      ) {
+        return;
+      }
+
+      const isUndo = (e.ctrlKey || e.metaKey) && !e.shiftKey && (e.key === "z" || e.key === "Z");
+      const isRedo =
+        ((e.ctrlKey || e.metaKey) && (e.key === "y" || e.key === "Y")) ||
+        ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === "z" || e.key === "Z"));
+
+      if (isUndo) {
+        e.preventDefault();
+        undo();
+        return;
+      }
+      if (isRedo) {
+        e.preventDefault();
+        redo();
+        return;
+      }
+
+      if (e.key === "b" || e.key === "B") {
+        setTool("brush");
+        return;
+      }
+      if (e.key === "e" || e.key === "E") {
+        setTool("eraser");
+        return;
+      }
+      if (e.key === "f" || e.key === "F") {
+        setTool("fill");
+        return;
+      }
+      if (e.key >= "1" && e.key <= "4") {
+        const idx = parseInt(e.key, 10) - 1;
+        if (BRUSH_SIZES[idx] !== undefined) {
+          setSize(BRUSH_SIZES[idx]);
+        }
+        return;
+      }
+      if ((e.key === "z" || e.key === "Z") && !e.ctrlKey && !e.metaKey) {
+        setZoomOut((z) => !z);
+        return;
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [canDraw, canRedo]);
 
   // Clear cannot be undone, and the trash icon sits next to undo on a small
   // screen, so the first tap only arms it.
@@ -189,12 +289,14 @@ export function Canvas({ room, canDraw }: Props) {
     setClearArmed(false);
     const c = ctx();
     if (!c) return;
+    undoneStack.current = [];
+    setCanRedo(false);
     send([{ k: "clear" }]);
     renderAll(c, room.getCanvas());
   };
 
   return (
-    <div class="board">
+    <div class={`board ${zoomOut ? "is-zoomed-out" : ""}`}>
       <canvas
         ref={canvasRef}
         class={`canvas ${canDraw ? `can-draw tool-${tool}` : ""}`}
@@ -267,24 +369,30 @@ export function Canvas({ room, canDraw }: Props) {
           </div>
           <div class="tools">
             <ToolButton
-              label="Brush"
+              label="Brush (B)"
               icon={<BrushIcon />}
               active={tool === "brush"}
               onClick={() => setTool("brush")}
             />
             <ToolButton
-              label="Eraser"
+              label="Eraser (E)"
               icon={<EraserIcon />}
               active={tool === "eraser"}
               onClick={() => setTool("eraser")}
             />
             <ToolButton
-              label="Fill"
+              label="Fill (F)"
               icon={<FillIcon />}
               active={tool === "fill"}
               onClick={() => setTool("fill")}
             />
-            <ToolButton label="Undo" icon={<UndoIcon />} onClick={undo} />
+            <ToolButton label="Undo (Ctrl+Z)" icon={<UndoIcon />} onClick={undo} />
+            <ToolButton
+              label="Redo (Ctrl+Y)"
+              icon={<RedoIcon />}
+              disabled={!canRedo}
+              onClick={redo}
+            />
             <ToolButton
               label={clearArmed ? "Tap again to clear" : "Clear"}
               icon={<ClearIcon />}
@@ -292,11 +400,28 @@ export function Canvas({ room, canDraw }: Props) {
               warn={clearArmed}
               onClick={clear}
             />
+            <ToolButton
+              label={zoomOut ? "Fit to screen" : "Zoom out board"}
+              icon={zoomOut ? <ZoomInIcon /> : <ZoomOutIcon />}
+              active={zoomOut}
+              onClick={() => setZoomOut((z) => !z)}
+            />
           </div>
         </div>
       )}
     </div>
   );
+}
+
+/** Export current drawing board as PNG file */
+export function exportDrawing(filename = "scribblemax-drawing.png") {
+  if (typeof document === "undefined") return;
+  const canvas = document.querySelector<HTMLCanvasElement>(".board .canvas");
+  if (!canvas) return;
+  const a = document.createElement("a");
+  a.download = filename;
+  a.href = canvas.toDataURL("image/png");
+  a.click();
 }
 
 /** The next brush size, wrapping from the largest back to the smallest. */
@@ -315,11 +440,13 @@ function ToolButton(props: {
   icon: preact.ComponentChildren;
   active?: boolean;
   warn?: boolean;
+  disabled?: boolean;
   onClick: () => void;
 }) {
   return (
     <button
       class={`tool ${props.active ? "active" : ""} ${props.warn ? "warn" : ""}`}
+      disabled={props.disabled}
       aria-label={props.label}
       aria-pressed={props.active}
       title={props.label}

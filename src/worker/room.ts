@@ -175,6 +175,11 @@ export class Room extends DurableObject<Env> {
           break;
         case "rtc":
           return this.onRtc(playerId, msg.to, msg.signal, now);
+        case "react":
+          if (this.allow(playerId, "chat", now)) {
+            this.broadcast({ t: "reaction", fromId: playerId, emoji: msg.emoji });
+          }
+          return;
         case "leave":
           fx = G.leave(game, playerId, now, Math.random);
           // Detach first, so the close that follows is not read as "stepped away".

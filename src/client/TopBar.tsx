@@ -1,11 +1,43 @@
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import type { RoomView } from "../shared/protocol";
+import { MoonIcon, SoundOffIcon, SoundOnIcon, SunIcon } from "./Icons";
+import { isMuted, onMuteChange, playTick, toggleMuted } from "./sound";
+import { isDark, onThemeChange, toggleTheme } from "./theme";
 
-/** Round counter, the word (or its blanks), and the countdown. */
+/** Round counter, the word (or its blanks), controls, and the countdown. */
 export function TopBar({ view, clockOffset }: { view: RoomView; clockOffset: number }) {
   const secondsLeft = useCountdown(view.phaseEndsAt, clockOffset);
   const isDrawer = view.you === view.drawerId;
   const drawer = view.players.find((p) => p.id === view.drawerId);
+
+  const [soundOn, setSoundOn] = useState(!isMuted());
+  const [dark, setDark] = useState(isDark());
+
+  useEffect(() => {
+    return onMuteChange((muted) => setSoundOn(!muted));
+  }, []);
+
+  useEffect(() => {
+    return onThemeChange(() => setDark(isDark()));
+  }, []);
+
+  // Tick during the final 10 seconds of drawing
+  const lastTick = useRef<number | null>(null);
+  useEffect(() => {
+    if (view.phase !== "drawing") {
+      lastTick.current = null;
+      return;
+    }
+    if (
+      secondsLeft !== null &&
+      secondsLeft <= 10 &&
+      secondsLeft > 0 &&
+      secondsLeft !== lastTick.current
+    ) {
+      lastTick.current = secondsLeft;
+      playTick();
+    }
+  }, [secondsLeft, view.phase]);
 
   let center = "";
   let label = "";
@@ -17,8 +49,8 @@ export function TopBar({ view, clockOffset }: { view: RoomView; clockOffset: num
       : view.word
         ? "You got it"
         : view.hint === null
-          ? "Guess the hidden word"
-          : "Guess this";
+          ? `${drawer?.name ? `${drawer.name} is drawing` : "Someone is drawing"} - Guess this (hidden)`
+          : `${drawer?.name ? `${drawer.name} is drawing` : "Someone is drawing"} - Guess this`;
   } else if (view.phase === "choosing") {
     label = isDrawer ? "Pick a word" : `${drawer?.name ?? "Someone"} is choosing`;
   } else if (view.phase === "turnEnd") {
@@ -74,8 +106,34 @@ export function TopBar({ view, clockOffset }: { view: RoomView; clockOffset: num
           </span>
         )}
       </div>
-      <div class={`timer ${secondsLeft !== null && secondsLeft <= 10 ? "urgent" : ""}`}>
-        {secondsLeft !== null && <span aria-label="Seconds left">{secondsLeft}</span>}
+      <div class="topbar-controls">
+        <button
+          type="button"
+          class="topbar-btn"
+          title={soundOn ? "Mute sound" : "Unmute sound"}
+          aria-label={soundOn ? "Mute sound" : "Unmute sound"}
+          onClick={() => {
+            const muted = toggleMuted();
+            setSoundOn(!muted);
+          }}
+        >
+          {soundOn ? <SoundOnIcon /> : <SoundOffIcon />}
+        </button>
+        <button
+          type="button"
+          class="topbar-btn"
+          title={dark ? "Switch to light mode" : "Switch to dark mode"}
+          aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+          onClick={() => {
+            toggleTheme();
+            setDark(isDark());
+          }}
+        >
+          {dark ? <SunIcon /> : <MoonIcon />}
+        </button>
+        <div class={`timer ${secondsLeft !== null && secondsLeft <= 10 ? "urgent" : ""}`}>
+          {secondsLeft !== null && <span aria-label="Seconds left">{secondsLeft}</span>}
+        </div>
       </div>
     </header>
   );

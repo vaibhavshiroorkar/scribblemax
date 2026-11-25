@@ -1,7 +1,12 @@
 // Word packs and custom words. Each pack is a plain text file in ./words so
 // non-programmers can edit it. The `?raw` suffix makes Vite (and Vitest)
 // inline the file as a string at build time.
-import { wordDifficulty, type DifficultySetting } from "./difficulty";
+import {
+  DIFFICULTY_LEVELS,
+  wordDifficulty,
+  type DifficultyLevel,
+  type DifficultySetting,
+} from "./difficulty";
 import actions from "./words/actions.txt?raw";
 import animals from "./words/animals.txt?raw";
 import body from "./words/body.txt?raw";
@@ -9,7 +14,6 @@ import clothing from "./words/clothing.txt?raw";
 import fantasy from "./words/fantasy.txt?raw";
 import food from "./words/food.txt?raw";
 import general from "./words/general.txt?raw";
-import india from "./words/india.txt?raw";
 import jobs from "./words/jobs.txt?raw";
 import music from "./words/music.txt?raw";
 import nature from "./words/nature.txt?raw";
@@ -36,7 +40,6 @@ export const PACK_IDS = [
   "music",
   "body",
   "party",
-  "india",
   "nsfw",
 ] as const;
 export type PackId = (typeof PACK_IDS)[number];
@@ -80,7 +83,6 @@ export const PACKS: Record<PackId, PackInfo> = {
   music: { id: "music", label: "Music", adult: false, words: parsePack(music) },
   body: { id: "body", label: "Body", adult: false, words: parsePack(body) },
   party: { id: "party", label: "Party & holidays", adult: false, words: parsePack(party) },
-  india: { id: "india", label: "India", adult: false, words: parsePack(india) },
   nsfw: { id: "nsfw", label: "NSFW", adult: true, words: parsePack(nsfw) },
 };
 
@@ -97,15 +99,31 @@ export function parseCustomWords(text: string): string[] {
   return dedupe(words).slice(0, CUSTOM_WORDS_MAX_COUNT);
 }
 
-/** A pack's words at one difficulty ("mixed" means all of them). */
-export function packWords(id: PackId, difficulty: DifficultySetting = "mixed"): readonly string[] {
-  const words = PACKS[id].words;
-  return difficulty === "mixed" ? words : words.filter((w) => wordDifficulty(w, id) === difficulty);
+export function normalizeDifficulties(
+  diff?: readonly DifficultyLevel[] | DifficultySetting,
+): readonly DifficultyLevel[] {
+  if (!diff || diff === "mixed") return DIFFICULTY_LEVELS;
+  if (Array.isArray(diff)) return diff.length > 0 ? diff : DIFFICULTY_LEVELS;
+  return [diff as DifficultyLevel];
+}
+
+/** A pack's words matching any of the chosen difficulties. */
+export function packWords(
+  id: PackId,
+  difficulty?: readonly DifficultyLevel[] | DifficultySetting,
+): readonly string[] {
+  const pack = PACKS[id];
+  if (!pack) return [];
+  const words = pack.words;
+  const active = normalizeDifficulties(difficulty);
+  if (active.length === DIFFICULTY_LEVELS.length) return words;
+  const set = new Set(active);
+  return words.filter((w) => set.has(wordDifficulty(w, id)));
 }
 
 /**
  * The words a room can draw from, given its packs, custom words and
- * difficulty. Custom words are always included: the host typed them on
+ * difficulty settings. Custom words are always included: the host typed them on
  * purpose, whatever the difficulty.
  */
 export function buildWordPool(opts: {
@@ -113,10 +131,10 @@ export function buildWordPool(opts: {
   customWords: readonly string[];
   customOnly: boolean;
   difficulty?: DifficultySetting;
+  difficulties?: readonly DifficultyLevel[];
 }): string[] {
-  const fromPacks = opts.customOnly
-    ? []
-    : opts.packs.flatMap((id) => packWords(id, opts.difficulty));
+  const diffs = opts.difficulties ?? opts.difficulty;
+  const fromPacks = opts.customOnly ? [] : opts.packs.flatMap((id) => packWords(id, diffs));
   return dedupe([...fromPacks, ...opts.customWords]);
 }
 

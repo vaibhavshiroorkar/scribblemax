@@ -8,8 +8,15 @@ import {
   type SettingsPatch,
   type WordMode,
 } from "../shared/protocol";
-import { DIFFICULTY_SETTINGS, type DifficultySetting } from "../shared/difficulty";
-import { MIN_WORDS_TO_START, PACKS, PACK_IDS, packWords, type PackId } from "../shared/words";
+import { DIFFICULTY_LABELS, DIFFICULTY_LEVELS, type DifficultyLevel } from "../shared/difficulty";
+import {
+  MIN_WORDS_TO_START,
+  PACKS,
+  PACK_IDS,
+  packWords,
+  parseCustomWords,
+  type PackId,
+} from "../shared/words";
 import { inviteUrl } from "./api";
 
 interface Props {
@@ -20,13 +27,6 @@ interface Props {
 
 const range = (min: number, max: number, step = 1) =>
   Array.from({ length: Math.floor((max - min) / step) + 1 }, (_, i) => min + i * step);
-
-const DIFFICULTY_LABELS: Record<DifficultySetting, string> = {
-  mixed: "Mixed",
-  easy: "Easy",
-  medium: "Medium",
-  hard: "Hard",
-};
 
 const DRAW_TIMES = [30, 45, 60, 80, 100, 120, 150, 180, 240];
 
@@ -40,7 +40,7 @@ export function Lobby({ view, send, onLeave }: Props) {
   // rule as the server (packs unless "custom only", plus custom words).
   const fromPacks = st.customOnly
     ? 0
-    : st.packs.reduce((n, id) => n + packWords(id, st.difficulty).length, 0);
+    : st.packs.reduce((n, id) => n + packWords(id, st.difficulties).length, 0);
   const totalWords = fromPacks + st.customWordCount;
 
   const togglePack = (id: PackId, on: boolean) =>
@@ -128,17 +128,11 @@ export function Lobby({ view, send, onLeave }: Props) {
           </label>
           <label title="Which words the drawer is offered">
             Difficulty
-            <select
-              disabled={!isHost}
-              value={st.difficulty}
-              onChange={(e) => patch({ difficulty: e.currentTarget.value as DifficultySetting })}
-            >
-              {DIFFICULTY_SETTINGS.map((d) => (
-                <option key={d} value={d}>
-                  {DIFFICULTY_LABELS[d]}
-                </option>
-              ))}
-            </select>
+            <DifficultySelect
+              settings={st}
+              isHost={isHost}
+              onChange={(diffs) => patch({ difficulties: diffs })}
+            />
           </label>
           <label title="Hidden: guessers see no blanks or letter count">
             Word mode
@@ -201,6 +195,9 @@ function CustomWords({ view, patch }: { view: RoomView; patch: (p: SettingsPatch
   // Local draft, sent on blur: one settings message per edit, not per keystroke.
   const [draft, setDraft] = useState(st.customWordsText ?? "");
   useEffect(() => setDraft(st.customWordsText ?? ""), [st.customWordsText]);
+
+  const parsed = draft.trim() ? parseCustomWords(draft) : [];
+
   return (
     <div class="custom-words">
       <textarea
@@ -210,6 +207,18 @@ function CustomWords({ view, patch }: { view: RoomView; patch: (p: SettingsPatch
         onInput={(e) => setDraft(e.currentTarget.value)}
         onBlur={() => draft !== (st.customWordsText ?? "") && patch({ customWordsText: draft })}
       />
+      {parsed.length > 0 && (
+        <div class="custom-word-preview" aria-label="Parsed custom words">
+          {parsed.slice(0, 30).map((w) => (
+            <span key={w} class="custom-word-tag">
+              {w}
+            </span>
+          ))}
+          {parsed.length > 30 && (
+            <span class="custom-word-tag custom-word-more">+{parsed.length - 30} more</span>
+          )}
+        </div>
+      )}
       <label class="inline">
         <input
           type="checkbox"
@@ -318,7 +327,77 @@ function PackSelect(props: {
                 {pack.label}
                 {pack.adult && <span class="badge-18">18+</span>}
               </span>
-              <small>{packWords(id, st.difficulty).length}</small>
+              <small>{packWords(id, st.difficulties).length}</small>
+            </label>
+          );
+        })}
+      </div>
+    </details>
+  );
+}
+
+function DifficultySelect(props: {
+  settings: RoomView["settings"];
+  isHost: boolean;
+  onChange: (diffs: DifficultyLevel[]) => void;
+}) {
+  const { settings: st, isHost, onChange } = props;
+  const ref = useRef<HTMLDetailsElement>(null);
+
+  useEffect(() => {
+    const onDown = (e: PointerEvent) => {
+      const d = ref.current;
+      if (d?.open && !d.contains(e.target as Node)) d.open = false;
+    };
+    document.addEventListener("pointerdown", onDown);
+    return () => document.removeEventListener("pointerdown", onDown);
+  }, []);
+
+  const active =
+    st.difficulties && st.difficulties.length > 0
+      ? st.difficulties
+      : st.difficulty && st.difficulty !== "mixed"
+        ? [st.difficulty as DifficultyLevel]
+        : [...DIFFICULTY_LEVELS];
+
+  const summary = DIFFICULTY_LEVELS.filter((d) => active.includes(d))
+    .map((d) => DIFFICULTY_LABELS[d])
+    .join(", ");
+
+  const toggle = (level: DifficultyLevel, on: boolean) => {
+    if (!on) {
+      if (active.length <= 1) return; // Keep at least one checked
+      const next = active.filter((d) => d !== level);
+      onChange(next);
+    } else {
+      const next = DIFFICULTY_LEVELS.filter((d) => active.includes(d) || d === level);
+      onChange(next);
+    }
+  };
+
+  return (
+    <details ref={ref} class="difficulty-select">
+      <summary aria-label={`Difficulty: ${summary}`}>
+        <span class="difficulty-summary">{summary}</span>
+        <span class="chevron" aria-hidden="true" />
+      </summary>
+      <div class="difficulty-menu" role="group" aria-label="Difficulty levels">
+        {DIFFICULTY_LEVELS.map((lvl) => {
+          const checked = active.includes(lvl);
+          const count = st.customOnly
+            ? 0
+            : st.packs.reduce((n, id) => n + packWords(id, [lvl]).length, 0);
+          return (
+            <label key={lvl} class="diff-option">
+              <input
+                type="checkbox"
+                aria-label={DIFFICULTY_LABELS[lvl]}
+                disabled={!isHost || (checked && active.length <= 1)}
+                checked={checked}
+                onChange={(e) => toggle(lvl, e.currentTarget.checked)}
+              />
+              <span>{DIFFICULTY_LABELS[lvl]}</span>
+              <small>{count}</small>
             </label>
           );
         })}

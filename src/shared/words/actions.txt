@@ -1,120 +1,175 @@
 # Actions: harder, the drawer has to show someone doing something
-bowling
-camping
-climbing
-cooking
-crying
-dancing
-diving
-dreaming
-driving
-fishing
-flying
-gardening
-hugging
-juggling
-jumping
-knitting
-laughing
-painting
-reading
-running
-sailing
-shopping
-singing
-skating
-skiing
-sleeping
-sneezing
-surfing
-swimming
-waving
-yawning
+applauding
+arm wrestling
 baking
+balancing
+barbecuing
 barking
 blinking
 blowing bubbles
+bouldering
+bowing
+bowling
 boxing
 brushing teeth
 building
 bungee jumping
+burping
+camping
+canoeing
 carrying
 catching
 cheering
 chewing
 chopping
+chopping wood
 clapping
 cleaning
+climbing
+cooking
 coughing
 crawling
+crying
 cycling
+dancing
 digging
+diving
+dog paddling
+doodling
+drawing
+dreaming
 dribbling
 drinking
+driving
 eating
 exercising
 falling
 fighting
+fishing
+flirting
 floating
+flying
 folding
+frowning
+gardening
 giggling
+gliding
+golfing
+grilling
+grinning
 hiking
 hitchhiking
 hopping
+howling
+hugging
+hunting
+ice skating
 ironing
 jogging
+juggling
+jumping
+jumping jacks
+karate kicking
+kayaking
 kicking
+kissing
 kneeling
+knitting
 knocking
 landing
+laughing
+leaping
 lifting
 limping
 listening
 marching
 meditating
 melting
+moonwalking
 mopping
+painting
 parachuting
 peeling
+petting a dog
+playing chess
+playing guitar
 pointing
 pouring
+praying
 pulling
 punching
 pushing
+reading
 relaxing
 riding
+riding a bike
+rollerblading
 rowing
+rowing a boat
+running
+sailing
+saluting
 sawing
+scoring a goal
 screaming
 scrubbing
-taking a selfie
 sewing
+shaking hands
 shaving
 shivering
+shopping
 shouting
+singing
+skateboarding
+skating
+skiing
 skipping
+skydiving
 sledding
+sleeping
+sliding
 slipping
 smelling
 smiling
+sneezing
 snoring
-splashing
+snowboarding
+somersaulting
 spinning
+spitting
+splashing
+sprinting
+squatting
+staring
 stretching
 sunbathing
-sweeping
+surfing
 sweating
+sweeping
+swimming
 swinging
+taking a selfie
+talking on phone
+texting
+thinking
 throwing
+throwing a ball
 tickling
 tiptoeing
 typing
 vacuuming
+walking
 walking the dog
 washing
+washing dishes
 watering plants
+waving
+weeping
 whispering
+whistling
 winking
 wrestling
 writing
+yawning
+yelling
 zip lining

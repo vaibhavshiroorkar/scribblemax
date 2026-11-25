@@ -1,51 +1,70 @@
 # Fantasy
+alchemist
 alien
+amulet
 angel
+bigfoot
+castle
 centaur
+chimera
+crystal ball
+cyborg
 cyclops
 dragon
 dwarf
 elf
+enchanted forest
 fairy
+flying broom
+flying carpet
+gargoyle
 genie
 ghost
 giant
 gnome
 goblin
+golem
 griffin
+harpy
+haunted castle
+hydra
+invisibility cloak
+kraken
+leprechaun
+Loch Ness monster
 magic carpet
 magic potion
+magic ring
+magic wand
 mermaid
 minotaur
+monster
 mummy
 ogre
 pegasus
 phoenix
 pixie
+potion bottle
+Santa Claus
 sea monster
 skeleton
 sorcerer
 spell book
+spellbook
+sphinx
 superhero
+sword in stone
 time machine
+tooth fairy
+treasure chest
 troll
+UFO
 unicorn
 vampire
 werewolf
 witch
+witch hat
+wizard
 wizard hat
-zombie
-crystal ball
-haunted castle
-treasure chest
-flying broom
-invisibility cloak
-cyborg
-UFO
-kraken
 yeti
-bigfoot
-Loch Ness monster
-leprechaun
-tooth fairy
-Santa Claus
+zombie

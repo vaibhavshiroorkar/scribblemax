@@ -4,9 +4,8 @@
 // checked against a zod schema before the server acts on it. Server -> client
 // messages are plain TypeScript types: the server is trusted.
 import { z } from "zod";
-import type { Avatar } from "./avatar";
-import { AVATAR_PARTS, upgradeAvatar } from "./avatar";
-import { DIFFICULTY_SETTINGS, type DifficultySetting } from "./difficulty";
+import { AVATAR_PARTS, upgradeAvatar, type Avatar } from "./avatar";
+import { DIFFICULTY_LEVELS, type DifficultyLevel, type DifficultySetting } from "./difficulty";
 import { PACK_IDS, type PackId } from "./words";
 
 /** Canvas size in drawing units. Every client scales this to its screen. */
@@ -130,7 +129,8 @@ export const settingsPatchSchema = z
     wordChoices: intIn(LIMITS.wordChoices.min, LIMITS.wordChoices.max),
     hints: intIn(LIMITS.hints.min, LIMITS.hints.max),
     wordMode: z.enum(WORD_MODES),
-    difficulty: z.enum(DIFFICULTY_SETTINGS),
+    difficulties: z.array(z.enum(DIFFICULTY_LEVELS)).min(1).max(DIFFICULTY_LEVELS.length),
+    difficulty: z.enum(["mixed", ...DIFFICULTY_LEVELS]),
     packs: z.array(z.enum(PACK_IDS)).max(PACK_IDS.length),
     // Raw text from the host's box; the server parses and cleans it.
     customWordsText: z.string().max(20_000),
@@ -158,6 +158,7 @@ export const clientMessageSchema = z.discriminatedUnion("t", [
   z.object({ t: z.literal("leave") }),
   z.object({ t: z.literal("voice"), state: z.enum(VOICE_STATES) }),
   z.object({ t: z.literal("rtc"), to: z.string().max(32), signal: rtcSignalSchema }),
+  z.object({ t: z.literal("react"), emoji: z.string().trim().min(1).max(8) }),
 ]);
 export type ClientMessage = z.infer<typeof clientMessageSchema>;
 
@@ -183,7 +184,8 @@ export interface PublicSettings {
   wordChoices: number;
   hints: number;
   wordMode: WordMode;
-  difficulty: DifficultySetting;
+  difficulties: DifficultyLevel[];
+  difficulty?: DifficultySetting;
   packs: PackId[];
   customOnly: boolean;
   customWordCount: number;
@@ -249,7 +251,8 @@ export type ServerMessage =
    * key is configured: direct connections only.
    */
   | { t: "ice"; servers: IceServer[]; relay: boolean }
-  | { t: "kicked" };
+  | { t: "kicked" }
+  | { t: "reaction"; fromId: string; emoji: string };
 
 /** Shape of GET /api/rooms/:code, used by the join page before connecting. */
 export interface RoomInfo {

@@ -25,6 +25,40 @@
   color-scheme: light;
 }
 
+:root[data-theme="light"] {
+  --paper: #fdf8ee;
+  --rule: #e9e1cf;
+  --card: #ffffff;
+  --ink: #1d1d2b;
+  --ink-soft: #5b5b6e;
+  --accent: #ffd166;
+  --primary: #ef476f;
+  --primary-ink: #ffffff;
+  --good: #06a77d;
+  --good-bg: #d8f5ea;
+  --warn: #e76f51;
+  --knowers-bg: #fff4cc;
+  --shadow: 4px 4px 0 var(--ink);
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --paper: #1b1d26;
+  --rule: #252836;
+  --card: #262a37;
+  --ink: #f1ecdf;
+  --ink-soft: #a9a6b6;
+  --accent: #ffd166;
+  --primary: #ff5d84;
+  --primary-ink: #ffffff;
+  --good: #3ddc97;
+  --good-bg: #183b31;
+  --warn: #ff8a65;
+  --knowers-bg: #3a3420;
+  --shadow: 4px 4px 0 #000;
+  color-scheme: dark;
+}
+
 @media (prefers-color-scheme: dark) {
   :root {
     --paper: #1b1d26;
@@ -532,8 +566,45 @@ button:focus-visible {
   color: var(--ink-soft);
 }
 
-.timer {
+.topbar-controls {
   justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.topbar-btn {
+  background: var(--card);
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  width: 2.3rem;
+  height: 2.3rem;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  cursor: pointer;
+  color: var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+  transition:
+    transform 0.1s ease,
+    background 0.15s ease;
+}
+
+.topbar-btn:hover {
+  transform: translateY(-1px);
+}
+
+.topbar-btn:active {
+  transform: translateY(1px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
+.topbar-btn svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.timer {
   font-weight: 800;
   font-size: 1.4rem;
   font-variant-numeric: tabular-nums;
@@ -561,6 +632,17 @@ button:focus-visible {
   50% {
     transform: scale(1.08);
   }
+}
+
+.btn-sm {
+  padding: 0.25rem 0.6rem;
+  font-size: 0.85rem;
+}
+
+.tool:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+  pointer-events: none;
 }
 
 /* Desktop: the board takes the whole left side at full height; players
@@ -624,8 +706,73 @@ button:focus-visible {
   box-shadow: 3px 3px 0 var(--accent);
 }
 
+.player.drawing {
+  border-color: #f59e0b;
+  box-shadow:
+    0 0 0 2px #f59e0b,
+    3px 3px 0 var(--ink);
+  background: color-mix(in srgb, #f59e0b 14%, var(--card));
+}
+
 .player.guessed {
   background: var(--good-bg);
+  border-color: var(--good, #16a34a);
+  box-shadow:
+    0 0 0 2px var(--good, #16a34a),
+    3px 3px 0 var(--ink);
+  animation: guessPop 0.35s ease-out;
+}
+
+@keyframes guessPop {
+  0% {
+    transform: scale(0.96);
+  }
+  60% {
+    transform: scale(1.05);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.badge-role {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 4px;
+  font-size: 0.85em;
+  line-height: 1;
+}
+
+.badge-role.badge-drawer {
+  animation: pencilWiggle 2s ease-in-out infinite;
+}
+
+@keyframes pencilWiggle {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(-12deg);
+  }
+  75% {
+    transform: rotate(12deg);
+  }
+}
+
+.badge-role.badge-guessed {
+  display: inline-block;
+  background: var(--good, #16a34a);
+  color: #fff;
+  border-radius: 50%;
+  width: 16px;
+  height: 16px;
+  text-align: center;
+  line-height: 16px;
+  font-size: 11px;
+  font-weight: 800;
+  vertical-align: middle;
 }
 
 .player.away {
@@ -724,6 +871,14 @@ button:focus-visible {
 
 .canvas.can-draw.tool-fill {
   cursor: cell;
+}
+
+.board.is-zoomed-out .canvas {
+  width: 85%;
+  margin: 0 auto;
+  box-shadow:
+    0 0 0 3px var(--accent),
+    var(--shadow);
 }
 
 .toolbar {
@@ -857,8 +1012,10 @@ button:focus-visible {
   }
 
   .tool {
-    min-width: 44px;
-    height: 44px;
+    min-width: 36px;
+    max-width: 44px;
+    height: 42px;
+    flex: 1 1 auto;
     padding: 0;
   }
 
@@ -957,6 +1114,110 @@ button:focus-visible {
   font-family: var(--display);
   font-size: 1.4rem;
   font-weight: 400;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.6rem 1.2rem;
+}
+
+.choice-text {
+  line-height: 1.2;
+}
+
+.diff-badge {
+  font-family: var(--body);
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--ink);
+  line-height: 1.2;
+}
+
+.diff-easy {
+  background: var(--good-bg);
+  color: var(--good);
+}
+
+.diff-medium {
+  background: #fff3cd;
+  color: #856404;
+}
+
+:root[data-theme="dark"] .diff-medium {
+  background: #3e3314;
+  color: #ffda6a;
+}
+
+.diff-hard {
+  background: #f8d7da;
+  color: #721c24;
+}
+
+:root[data-theme="dark"] .diff-hard {
+  background: #441b21;
+  color: #ea868f;
+}
+
+.turn-end-card {
+  position: relative;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+:root[data-theme="dark"] .turn-end-card {
+  background: rgba(38, 42, 55, 0.94);
+}
+
+.overlay-header-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-bottom: 0.4rem;
+  width: 100%;
+}
+
+.overlay-minimized {
+  background: transparent !important;
+  pointer-events: none;
+  align-items: flex-end !important;
+  justify-content: center !important;
+  padding-bottom: 1.5rem;
+}
+
+.overlay-toggle-btn {
+  pointer-events: auto;
+  box-shadow: var(--shadow);
+}
+
+.player-entry {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.speed-badge {
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: #1d1d2b;
+  border: 1px solid var(--ink);
+}
+
+.role-pill {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--rule);
+  color: var(--ink-soft);
 }
 
 .overlay-actions {
@@ -1236,7 +1497,8 @@ button:focus-visible {
 
 /* Word packs: a dropdown. Closed, one summary line; open, a checklist that
    scrolls past about eight rows. */
-.pack-select {
+.pack-select,
+.difficulty-select {
   position: relative;
 }
 
@@ -1244,7 +1506,8 @@ button:focus-visible {
   opacity: 0.5;
 }
 
-.pack-select summary {
+.pack-select summary,
+.difficulty-select summary {
   list-style: none;
   display: flex;
   align-items: center;
@@ -1258,11 +1521,13 @@ button:focus-visible {
   cursor: pointer;
 }
 
-.pack-select summary::-webkit-details-marker {
+.pack-select summary::-webkit-details-marker,
+.difficulty-select summary::-webkit-details-marker {
   display: none;
 }
 
-.pack-summary {
+.pack-summary,
+.difficulty-summary {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1280,11 +1545,13 @@ button:focus-visible {
   transition: transform 0.15s;
 }
 
-.pack-select[open] .chevron {
+.pack-select[open] .chevron,
+.difficulty-select[open] .chevron {
   transform: rotate(180deg);
 }
 
-.pack-menu {
+.pack-menu,
+.difficulty-menu {
   margin-top: 6px;
   border: 2px solid var(--ink);
   border-radius: 10px;
@@ -1298,6 +1565,16 @@ button:focus-visible {
   gap: 2px;
 }
 
+.difficulty-select .difficulty-menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 25;
+  box-shadow: var(--shadow);
+}
+
+.diff-option,
 .pack {
   display: flex;
   align-items: center;
@@ -1308,15 +1585,19 @@ button:focus-visible {
   cursor: pointer;
 }
 
+.diff-option span,
 .pack span {
   flex: 1;
   font-weight: 700;
 }
 
+.diff-option small,
 .pack small {
   font-variant-numeric: tabular-nums;
+  opacity: 0.8;
 }
 
+.diff-option:has(input:checked),
 .pack:has(input:checked) {
   background: var(--good-bg);
 }
@@ -1641,27 +1922,205 @@ label {
   }
 }
 
-/* Narrow portrait phones: the board runs edge to edge. Every device shares
-   one board shape, so width is the limit here, and the side margins are the
-   only room left to take. */
+/* Narrow portrait phones: keep visible borders and safe margins around the board so edge drawing is comfortable */
 @media (max-width: 520px) and (orientation: portrait) {
   .in-game .stage {
-    margin-left: calc(-1 * max(10px, env(safe-area-inset-left)));
-    margin-right: calc(-1 * max(10px, env(safe-area-inset-right)));
+    margin-left: 0;
+    margin-right: 0;
+    padding-inline: 2px;
   }
 
   .in-game .canvas {
-    border-left: 0;
-    border-right: 0;
-    border-radius: 0;
-    box-shadow: none;
+    border: 2px solid var(--ink);
+    border-radius: var(--radius);
+    box-shadow: 2px 2px 0 var(--ink);
   }
 
   .in-game .overlay {
-    border-radius: 0;
+    border-radius: var(--radius);
   }
 
   .in-game .toolbar {
-    margin-inline: max(10px, env(safe-area-inset-left));
+    margin-inline: 0;
+  }
+}
+
+/* Reactions layer over the board */
+.reactions-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 5;
+}
+
+.floating-container {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.floating-emoji {
+  position: absolute;
+  bottom: 18%;
+  font-size: 2.2rem;
+  pointer-events: none;
+  animation: floatUpFade 1.8s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes floatUpFade {
+  0% {
+    opacity: 0;
+    transform: translateY(20px) scale(0.6);
+  }
+  15% {
+    opacity: 1;
+    transform: translateY(0) scale(1.2);
+  }
+  80% {
+    opacity: 0.9;
+    transform: translateY(-120px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-160px) scale(0.8);
+  }
+}
+
+.reaction-bar {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--card);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  padding: 4px 8px;
+  box-shadow: 2px 2px 0 var(--ink);
+  pointer-events: auto;
+  z-index: 6;
+}
+
+.reaction-btn {
+  background: transparent;
+  border: none;
+  padding: 4px 6px;
+  cursor: pointer;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.1s ease;
+  color: var(--ink);
+}
+
+.reaction-btn:hover {
+  transform: scale(1.2);
+}
+
+.reaction-btn:active {
+  transform: scale(0.95);
+}
+
+.vote-btn svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.vote-btn.active {
+  background: var(--accent);
+  color: #1d1d2b;
+}
+
+.reaction-divider {
+  width: 1px;
+  height: 1.2rem;
+  background: var(--rule);
+  margin: 0 2px;
+}
+
+.emoji-btn {
+  font-size: 1.2rem;
+}
+
+.rating-badge {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  gap: 8px;
+  background: var(--card);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  box-shadow: 2px 2px 0 var(--ink);
+  z-index: 6;
+}
+
+.rating-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+/* Custom words preview in lobby */
+.custom-word-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 0.4rem;
+  margin-bottom: 0.4rem;
+  max-height: 90px;
+  overflow-y: auto;
+  padding: 6px;
+  background: var(--paper);
+  border: 1px dashed var(--rule);
+  border-radius: 8px;
+}
+
+.custom-word-tag {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: var(--card);
+  border: 1px solid var(--ink);
+  border-radius: 4px;
+  padding: 1px 6px;
+  color: var(--ink);
+}
+
+.custom-word-more {
+  color: var(--ink-soft);
+  border-style: dashed;
+}
+
+@media (max-width: 520px) {
+  .topbar-btn {
+    width: 2rem;
+    height: 2rem;
+  }
+  .topbar-btn svg {
+    width: 1rem;
+    height: 1rem;
+  }
+  .topbar-controls {
+    gap: 4px;
+  }
+  .reaction-bar {
+    bottom: 8px;
+    right: 8px;
+    padding: 2px 6px;
+    gap: 2px;
+  }
+  .reaction-btn {
+    padding: 2px 4px;
+  }
+  .emoji-btn {
+    font-size: 1rem;
   }
 }

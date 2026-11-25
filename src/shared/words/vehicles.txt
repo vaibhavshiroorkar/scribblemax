@@ -1,7 +1,10 @@
 # Vehicles
+airplane
 ambulance
+baby stroller
 bicycle
 blimp
+bobsled
 bulldozer
 bus
 cable car
@@ -9,33 +12,50 @@ camper van
 canoe
 car
 cement mixer
+chopper
 crane
 cruise ship
+dirt bike
 double decker bus
 dump truck
+ferry
 fire truck
+fishing boat
 forklift
+garbage truck
 glider
 go kart
+go-kart
 golf cart
 helicopter
 hot air balloon
+hovercraft
 jeep
+jet plane
 jet ski
+kayak
+lifeboat
 limousine
+locomotive
 monster truck
-motorcycle
 moped
+motorcycle
+paddle boat
+parachute
+pickup truck
 police car
 race car
 raft
 rickshaw
 rocket
+rowboat
 sailboat
+school bus
 scooter
 segway
 skateboard
 sled
+sleigh
 snowmobile
 space shuttle
 speedboat
@@ -45,8 +65,13 @@ tank
 taxi
 tow truck
 tractor
+train
 tram
+tricycle
 truck
+tugboat
 unicycle
 van
+wagon
 yacht
+zeppelin
