@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyOps, splitOps } from "../../src/shared/drawing";
+import { applyOps, visibleOps, splitOps } from "../../src/shared/drawing";
 import { clientMessageSchema, MAX_MESSAGE_BYTES, type DrawOp } from "../../src/shared/protocol";
 import { isRoomCode, makeRoomCode, normalizeRoomCode } from "../../src/shared/roomCode";
 
@@ -19,9 +19,28 @@ describe("applyOps", () => {
     expect(applyOps(history, [{ k: "undo" }, { k: "undo" }, { k: "undo" }])).toEqual([]);
   });
 
-  it("clear wipes everything before it, and cannot be undone", () => {
-    const out = applyOps([line("a", 0, 0)], [{ k: "clear" }, line("b", 5, 5), { k: "undo" }]);
-    expect(out).toEqual([]);
+  it("clear hides everything before it, and undo brings it back", () => {
+    const cleared = applyOps([line("a", 0, 0)], [{ k: "clear" }]);
+    expect(visibleOps(cleared)).toEqual([]);
+    expect(visibleOps(applyOps(cleared, [{ k: "undo" }]))).toEqual([line("a", 0, 0)]);
+    const drawn = applyOps(cleared, [line("b", 5, 5), { k: "undo" }, { k: "undo" }]);
+    expect(visibleOps(drawn)).toEqual([line("a", 0, 0)]);
+  });
+
+  it("keeps only the last clear undoable, so history stays bounded", () => {
+    const out = applyOps([], [line("a", 0, 0), { k: "clear" }, line("b", 1, 1), { k: "clear" }]);
+    expect(out).toEqual([line("b", 1, 1), { k: "clear" }]);
+    expect(visibleOps(applyOps(out, [{ k: "undo" }]))).toEqual([line("b", 1, 1)]);
+  });
+
+  it("replaying a history gives the same history", () => {
+    const h = applyOps([], [line("a", 0, 0), { k: "clear" }, line("b", 1, 1)]);
+    expect(applyOps([], h)).toEqual(h);
+  });
+
+  it("counts the cap on the visible board, so a full board can be cleared and redrawn", () => {
+    const full = applyOps([], [line("a", 0, 0), line("b", 1, 1), { k: "clear" }], 2);
+    expect(visibleOps(applyOps(full, [line("c", 2, 2)], 2))).toEqual([line("c", 2, 2)]);
   });
 
   it("drops new strokes beyond the cap but still undoes", () => {

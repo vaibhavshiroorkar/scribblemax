@@ -14,7 +14,13 @@ import { NAME_MAX_LENGTH } from "./protocol";
 import type { VoiceState } from "./protocol";
 import type { ChatLine, Phase, PublicPlayer, RoomView, SettingsPatch, WordMode } from "./protocol";
 import type { TurnEndReason } from "./protocol";
-import { buildWordPool, MIN_WORDS_TO_START, parseCustomWords, type PackId } from "./words";
+import {
+  buildWordPool,
+  MIN_WORDS_TO_START,
+  offeredDifficulty,
+  parseCustomWords,
+  type PackId,
+} from "./words";
 
 export const CHOOSE_SECONDS = 15;
 export const TURN_END_SECONDS = 6;
@@ -432,7 +438,7 @@ function endTurn(s: GameState, now: number, reason: TurnEndReason, fx: Effects):
   const points: Record<string, number> = { ...s.guessed };
   if (s.phase === "drawing" && s.drawerId) {
     const drawer = findPlayer(s, s.drawerId);
-    const dp = drawerPoints(Object.keys(s.guessed).length, eligibleGuessers(s));
+    const dp = drawerPoints(Object.values(s.guessed), eligibleGuessers(s));
     if (drawer) drawer.score += dp;
     points[s.drawerId] = dp;
   }
@@ -498,7 +504,10 @@ export function chat(s: GameState, byId: string, text: string, now: number): Eff
     return fx;
   }
   if (isCorrectGuess(text, s.word)) {
-    const pts = guesserPoints(now, s.phaseEndsAt ?? now, s.settings.drawTime);
+    const difficulty = offeredDifficulty(s.word, s.settings);
+    const pts =
+      guesserPoints(now, s.phaseEndsAt ?? now, s.settings.drawTime, difficulty) +
+      orderBonus(Object.keys(s.guessed).length);
     s.guessed[byId] = pts;
     p.score += pts;
     fx.chat.push({
@@ -558,16 +567,42 @@ export function levenshtein(a: string, b: string): number {
 
 // Scoring
 
-/** 300 for an instant guess down to 50 at the buzzer, in steps of 5. */
-export function guesserPoints(now: number, endsAt: number, drawTimeSec: number): number {
+/** Harder words are worth more, to the guessers and the drawer alike. */
+const DIFFICULTY_MULTIPLIER: Record<DifficultyLevel, number> = {
+  easy: 1,
+  medium: 1.25,
+  hard: 1.5,
+};
+
+/** Bonus for the 1st, 2nd and 3rd correct guess, so being quick beats being lucky. */
+const ORDER_BONUS = [50, 25, 10];
+
+/**
+ * 300 for an instant guess down to 50 at the buzzer, times the word's
+ * difficulty multiplier, in steps of 5.
+ */
+export function guesserPoints(
+  now: number,
+  endsAt: number,
+  drawTimeSec: number,
+  difficulty: DifficultyLevel = "easy",
+): number {
   const left = Math.min(1, Math.max(0, (endsAt - now) / (drawTimeSec * 1000)));
-  return roundTo5(50 + 250 * left);
+  return roundTo5((50 + 250 * left) * DIFFICULTY_MULTIPLIER[difficulty]);
 }
 
-/** Up to 200, scaled by the share of guessers who got it. */
-export function drawerPoints(correct: number, eligible: number): number {
-  if (correct === 0 || eligible === 0) return 0;
-  return roundTo5((200 * correct) / eligible);
+/** `rank` is how many players guessed before this one. */
+export function orderBonus(rank: number): number {
+  return ORDER_BONUS[rank] ?? 0;
+}
+
+/**
+ * The average of the guess points over everyone who could guess, counting a
+ * miss as 0. A drawing that many people get fast pays the drawer the most.
+ */
+export function drawerPoints(guessPoints: readonly number[], eligible: number): number {
+  if (guessPoints.length === 0 || eligible === 0) return 0;
+  return roundTo5(guessPoints.reduce((a, b) => a + b, 0) / eligible);
 }
 
 const roundTo5 = (n: number) => Math.round(n / 5) * 5;

@@ -241,8 +241,9 @@ game, so nobody is stuck waiting on the host to come back.
 ## 2026-11-20: Scoring
 
 - Guesser: 300 for an instant guess, falling linearly to 50 at the buzzer,
-  rounded to 5.
+  times the word's difficulty (see 2026-11-26 below), rounded to 5.
 - Drawer: up to 200, times the share of eligible guessers who got it.
+  Replaced on 2026-11-26.
 - Hints: the host sets the most letters revealed, 0 to 5 (default 3),
   evenly spaced through the turn. Short words get fewer: never more than
   about half the letters, and the last hidden letter is never revealed.
@@ -288,3 +289,50 @@ workers.dev URL, so a rename after deploy changes the link friends use),
 `index.html`, `Logo` in `src/client/App.tsx`, the share text in
 `src/client/Lobby.tsx` and the README. Browser storage keys use the prefix
 `smx.`.
+
+## 2026-11-26: Scoring rewards hard words and quick guessers
+
+The flat rule paid the same for "cat" as for "photosynthesis", and the
+drawer earned the same whether people guessed in 5 seconds or 75.
+
+- Guesser: the time score above, times 1 (Easy), 1.25 (Medium) or 1.5
+  (Hard), plus +50, +25, +10 for the first three correct guesses.
+- Drawer: the sum of the guess scores divided by everyone who could guess
+  (a miss counts as 0). One number that grows with how many got it, how
+  fast, and how hard the word was.
+- Difficulty is no longer shown on the word choices. It still sets the
+  score.
+
+**Assumed**: the multipliers feel fair. Check by playing; tune the numbers in
+`DIFFICULTY_MULTIPLIER` and `ORDER_BONUS` in `src/shared/game.ts`.
+
+## 2026-11-26: Clear is undoable, one level deep
+
+A clear stays in the canvas history as a marker with the drawing it hid
+before it. Undo removes the marker and the drawing comes back. A second
+clear drops everything before the first marker, so the history holds at
+most two boards' worth of ops, and the server's op cap counts only what is
+on the board now. Redo of an undone clear sends the clear again.
+
+## 2026-11-26: Zoom is local and pinch-driven
+
+Zoom changes only how big the board looks on one screen; it sends nothing.
+The board area takes `touch-action: none` and handles two fingers itself
+(pinch to zoom, drag to pan), because the browser's own page zoom would
+also scale the toolbar and chat. A touch stroke waits 90 ms before its
+first send, so a second finger in that window cancels it unseen.
+
+**Assumed**: 90 ms is long enough to catch a two-finger start and short
+enough that nobody notices the delay. Check on a real phone.
+
+## 2026-11-26: Keyboard detection by height drop while typing
+
+Neither iOS nor Android says when the on-screen keyboard is open. The app
+sets `data-kb` on `<html>` when a text field has focus and the visible
+height is under 80% of the tallest seen at that width. CSS uses it to hide
+the players strip and tools, and to keep the sideways layout from kicking
+in on Android, where the keyboard shrinks the page.
+
+**Verified** in emulated Pixel 7 (Chromium) and iPhone 13 (WebKit) by
+shrinking the viewport (`tests/e2e/mobile.spec.ts`). **Assumed** on real
+phones; see PENDING.

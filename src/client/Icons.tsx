@@ -109,7 +109,7 @@ export const ZoomOutIcon = () => (
   </Icon>
 );
 
-/** Zoom in (reset to fit): magnifying glass with a plus sign */
+/** Zoom in: magnifying glass with a plus sign */
 export const ZoomInIcon = () => (
   <Icon>
     <circle cx="11" cy="11" r="7" />
@@ -179,5 +179,24 @@ export const ThumbsUpIcon = () => (
 export const ThumbsDownIcon = () => (
   <Icon>
     <path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h3a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-3" />
+  </Icon>
+);
+
+/** "More tools": three dots in a row. */
+export const MoreIcon = () => (
+  <Icon>
+    <circle cx="5" cy="12" r="1.2" />
+    <circle cx="12" cy="12" r="1.2" />
+    <circle cx="19" cy="12" r="1.2" />
+  </Icon>
+);
+
+/** A smiley, for the button that opens the reaction bar. */
+export const SmileIcon = () => (
+  <Icon>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M8.5 14.5a4.5 4.5 0 0 0 7 0" />
+    <line x1="9" y1="9.5" x2="9" y2="9.5" />
+    <line x1="15" y1="9.5" x2="15" y2="9.5" />
   </Icon>
 );

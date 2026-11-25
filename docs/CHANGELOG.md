@@ -5,7 +5,32 @@ Open work is in [PENDING](PENDING.md); reasons are in [DECISIONS](DECISIONS.md).
 
 ## Unreleased
 
-Nothing yet.
+- Scoring: harder words pay more (Medium x1.25, Hard x1.5), the first three
+  correct guesses get a bonus (+50, +25, +10), and the drawer earns the
+  average guess score across all guessers, so fast guessing pays the drawer
+  too.
+- Zoom is two buttons, in and out, from 50% to 300%. Zoomed in, the board
+  scrolls; zoomed out, it floats with room around it. Phones pinch to zoom
+  and pan with two fingers; desktop zooms with Ctrl+scroll and + / - / 0.
+  A chip on the board shows the zoom and fits it again on tap.
+- Toolbar: on desktop the palette sits beside two rows of tools, so nothing
+  runs off the bottom of the screen. On phones and short screens it is one
+  row, and clear and zoom sit in a "more" menu. There is no brush button:
+  picking a size picks the brush.
+- Drawing feels smoother: strokes are drawn as curves, and on desktop the
+  cursor is a ring the size of the brush. A second finger landing right
+  after the first starts a pinch instead of leaving a dot.
+- Clear can be undone (the latest clear only).
+- Word packs: a Select all option. It leaves the 18+ pack as it was.
+- Word choices no longer show their difficulty.
+- Reactions fold into one button on the board until you open them.
+- Players no longer show "(you)"; your own chip is marked by its color.
+- Phones with the keyboard open hide the players strip, the drawing tools and
+  the reactions so the board and guess box both fit, on iOS and Android.
+- Fixed: a fill inside a stroke of the same color left a pale ring at the
+  stroke's soft edge.
+- Fixed: on Android, a phone held upright with the keyboard open could switch
+  to the sideways layout.
 
 ## 0.5.0 (2026-11-25): Reactions, sound, themes, redo
 

@@ -15,6 +15,7 @@ import {
   disconnect,
   drawerPoints,
   guesserPoints,
+  orderBonus,
   hintMask,
   hintSchedule,
   isCloseGuess,
@@ -33,6 +34,7 @@ import {
   viewFor,
   type GameState,
 } from "../../src/shared/game";
+import { offeredDifficulty } from "../../src/shared/words";
 
 const T0 = 1_000_000;
 const rng0 = () => 0; // always picks the first option
@@ -175,7 +177,9 @@ describe("a turn", () => {
 
   it("scores a correct guess and announces it without revealing the word", () => {
     const fx = chat(s, ids[1]!, word.toUpperCase(), T0);
-    expect(s.players[1]!.score).toBe(300);
+    // An instant guess on this word, plus the first-guess bonus.
+    const diff = offeredDifficulty(word, s.settings);
+    expect(s.players[1]!.score).toBe(guesserPoints(0, 1000, 1, diff) + 50);
     expect(fx.chat).toHaveLength(1);
     expect(fx.chat[0]!.line.kind).toBe("correct");
     expect(fx.chat[0]!.line.text).not.toContain(word);
@@ -193,7 +197,10 @@ describe("a turn", () => {
     chat(s, ids[2]!, word, T0 + 40_000);
     expect(s.phase).toBe("turnEnd");
     expect(s.turnEndReason).toBe("allGuessed");
-    expect(s.turnPoints![ids[0]!]).toBe(200);
+    const first = s.turnPoints![ids[1]!]!;
+    const second = s.turnPoints![ids[2]!]!;
+    expect(first).toBeGreaterThan(second);
+    expect(s.turnPoints![ids[0]!]).toBe(drawerPoints([first, second], 2));
     expect(viewFor(s, ids[2]!, T0).word).toBe(word);
   });
 
@@ -381,10 +388,21 @@ describe("scoring and hints", () => {
     expect(guesserPoints(40_000, 80_000, 80)).toBe(175);
   });
 
-  it("pays the drawer by the share who guessed", () => {
-    expect(drawerPoints(0, 4)).toBe(0);
-    expect(drawerPoints(2, 4)).toBe(100);
-    expect(drawerPoints(4, 4)).toBe(200);
+  it("pays more for harder words", () => {
+    expect(guesserPoints(0, 80_000, 80, "medium")).toBe(375);
+    expect(guesserPoints(0, 80_000, 80, "hard")).toBe(450);
+    expect(guesserPoints(80_000, 80_000, 80, "hard")).toBe(75);
+  });
+
+  it("gives the first three guessers a bonus", () => {
+    expect([0, 1, 2, 3].map(orderBonus)).toEqual([50, 25, 10, 0]);
+  });
+
+  it("pays the drawer the average guess across all guessers", () => {
+    expect(drawerPoints([], 4)).toBe(0);
+    expect(drawerPoints([300, 100], 4)).toBe(100);
+    expect(drawerPoints([300, 300, 300, 300], 4)).toBe(300);
+    expect(drawerPoints([200], 0)).toBe(0);
   });
 
   it("masks letters but keeps spaces and punctuation", () => {

@@ -122,9 +122,13 @@ The canvas is 800 x 640 units (5:4) on every device; each client scales it.
   ops every 50 ms, each starting at the previous op's last point so they join.
   Two numbers is a dot.
 - `fill {s, c, x, y}`: bucket fill from a point, with a small tolerance so
-  antialiased edges fill cleanly.
-- `undo`: remove all ops of the latest stroke id.
-- `clear`: wipe everything (not undoable).
+  antialiased edges fill cleanly. It also paints up to 2 pixels into a
+  stroke's soft edge, so no pale ring is left.
+- `undo`: remove the latest clear marker, or else all ops of the latest
+  stroke id.
+- `clear`: hide everything before it. It stays in the history as a marker,
+  so one undo brings the drawing back; a later clear drops what the earlier
+  one hid.
 
 `applyOps` in `src/shared/drawing.ts` is the single implementation of these
 rules, used by the server and every client, so all copies of the history stay

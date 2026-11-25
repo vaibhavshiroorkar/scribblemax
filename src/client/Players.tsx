@@ -53,7 +53,6 @@ export function Players({ view, send, voice }: Props) {
             <div class="player-text">
               <span class="player-name">
                 {p.name}
-                {p.id === view.you && <span class="you"> (you)</span>}
                 {p.id === view.hostId && (
                   <span class="badge-role badge-host" title="Room host" aria-label="Host">
                     👑

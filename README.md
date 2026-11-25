@@ -56,8 +56,9 @@ Cost: $0 on the Workers Free plan. Limits and what happens when they run out:
 3. The host picks rounds, draw time, word count (how many words the drawer
    chooses from), hints, word mode and word packs, then presses **Start**.
 4. On your turn, pick one of three words and draw it. Everyone else types
-   guesses in the chat. Faster guesses score more; the drawer scores when
-   people get it.
+   guesses in the chat. Faster guesses and harder words score more,
+   and the first three guessers get a bonus; the drawer scores the average
+   of everyone's guess.
 
 Tap the headset next to the chat box to talk to the room (voice chat).
 

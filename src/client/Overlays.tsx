@@ -1,8 +1,6 @@
 // Cards shown on top of the board between drawing phases.
 import { useEffect, useState } from "preact/hooks";
 import type { ClientMessage, RoomView, TurnEndReason } from "../shared/protocol";
-import { DIFFICULTY_LABELS } from "../shared/difficulty";
-import { offeredDifficulty } from "../shared/words";
 import { Avatar } from "./Avatar";
 import { exportDrawing } from "./Canvas";
 import { DownloadIcon } from "./Icons";
@@ -39,20 +37,16 @@ function Choosing({ view, send }: Props) {
       <div class="overlay-card">
         <p class="overlay-title">Choose a word to draw</p>
         <div class="choices">
-          {view.wordChoices.map((w, i) => {
-            const diff = offeredDifficulty(w, view.settings);
-            return (
-              <button
-                key={w}
-                class="btn choice"
-                data-word={w}
-                onClick={() => send({ t: "choose", index: i })}
-              >
-                <span class="choice-text">{w}</span>
-                <span class={`diff-badge diff-${diff}`}>{DIFFICULTY_LABELS[diff]}</span>
-              </button>
-            );
-          })}
+          {view.wordChoices.map((w, i) => (
+            <button
+              key={w}
+              class="btn choice"
+              data-word={w}
+              onClick={() => send({ t: "choose", index: i })}
+            >
+              <span class="choice-text">{w}</span>
+            </button>
+          ))}
         </div>
       </div>
     </div>

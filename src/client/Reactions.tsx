@@ -3,7 +3,7 @@ import { useEffect, useState } from "preact/hooks";
 import { REACTION_EMOJIS, VOTES, type Reaction } from "../shared/protocol";
 import type { RoomHandle } from "./useRoom";
 import { playReaction } from "./sound";
-import { ThumbsDownIcon, ThumbsUpIcon } from "./Icons";
+import { SmileIcon, ThumbsDownIcon, ThumbsUpIcon } from "./Icons";
 
 interface Props {
   room: RoomHandle;
@@ -20,6 +20,8 @@ const [LIKE, DISLIKE] = VOTES;
 
 export function Reactions({ room, canDraw }: Props) {
   const [floating, setFloating] = useState<FloatingEmoji[]>([]);
+  /** The bar starts folded into one button, so it does not cover the drawing. */
+  const [open, setOpen] = useState(false);
   /** Player id -> their latest vote, so repeated taps count once. */
   const [votes, setVotes] = useState<Record<string, Reaction>>({});
   const count = (vote: Reaction) => Object.values(votes).filter((v) => v === vote).length;
@@ -29,7 +31,10 @@ export function Reactions({ room, canDraw }: Props) {
 
   // Votes last one turn. Not keyed on the word: hints change it mid-turn.
   const choosing = room.view?.phase === "choosing";
-  useEffect(() => setVotes({}), [choosing, room.view?.round, room.view?.drawerId]);
+  useEffect(() => {
+    setVotes({});
+    setOpen(false);
+  }, [choosing, room.view?.round, room.view?.drawerId]);
 
   useEffect(() => {
     return room.onReaction(({ fromId, emoji }) => {
@@ -70,7 +75,18 @@ export function Reactions({ room, canDraw }: Props) {
       )}
 
       {/* Reaction bar for guessers / spectators (drawer doesn't need to react to own drawing) */}
-      {!canDraw && isDrawingPhase && (
+      {!canDraw && isDrawingPhase && !open && (
+        <button
+          type="button"
+          class="reaction-toggle"
+          aria-label="React to the drawing"
+          aria-expanded={false}
+          onClick={() => setOpen(true)}
+        >
+          <SmileIcon />
+        </button>
+      )}
+      {!canDraw && isDrawingPhase && open && (
         <div class="reaction-bar" role="toolbar" aria-label="React to drawing">
           <button
             type="button"
@@ -103,6 +119,15 @@ export function Reactions({ room, canDraw }: Props) {
               {emoji}
             </button>
           ))}
+          <button
+            type="button"
+            class="reaction-btn reaction-close"
+            aria-label="Hide reactions"
+            aria-expanded={true}
+            onClick={() => setOpen(false)}
+          >
+            x
+          </button>
         </div>
       )}
     </div>

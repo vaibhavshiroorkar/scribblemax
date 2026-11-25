@@ -232,7 +232,10 @@ async function main() {
   cy.send({ t: "chat", text: word });
   const turnEnd = await ana.waitView((v) => v.phase === "turnEnd", "turn end");
   check(
-    turnEnd.turnEndReason === "allGuessed" && turnEnd.turnPoints[ana.id] === 200,
+    turnEnd.turnEndReason === "allGuessed" &&
+      turnEnd.turnPoints[ana.id] ===
+        // The drawer gets the average guess score (both guessed), rounded to 5.
+        Math.round((turnEnd.turnPoints[ben.id] + turnEnd.turnPoints[cy.id]) / 2 / 5) * 5,
     "all guessed ends turn, drawer paid",
   );
 

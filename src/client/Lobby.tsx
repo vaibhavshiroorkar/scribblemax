@@ -151,7 +151,12 @@ export function Lobby({ view, send, onLeave }: Props) {
         )}
 
         <h3>Word packs</h3>
-        <PackSelect settings={st} isHost={isHost} onToggle={togglePack} />
+        <PackSelect
+          settings={st}
+          isHost={isHost}
+          onToggle={togglePack}
+          onSetAll={(packs) => patch({ packs })}
+        />
 
         <h3>Custom words</h3>
         {isHost ? (
@@ -281,8 +286,9 @@ function PackSelect(props: {
   settings: RoomView["settings"];
   isHost: boolean;
   onToggle: (id: PackId, on: boolean) => void;
+  onSetAll: (packs: PackId[]) => void;
 }) {
-  const { settings: st, isHost, onToggle } = props;
+  const { settings: st, isHost, onToggle, onSetAll } = props;
   const ref = useRef<HTMLDetailsElement>(null);
 
   // Close when tapping anywhere outside the dropdown.
@@ -304,6 +310,12 @@ function PackSelect(props: {
         ? names.join(", ")
         : `${names.slice(0, 2).join(", ")} +${names.length - 2} more`;
   const adultOn = !st.customOnly && st.packs.includes("nsfw");
+  // "Select all" leaves the 18+ pack as it was: nobody should get adult words
+  // from a bulk tick.
+  const familyIds = PACK_IDS.filter((id) => !PACKS[id].adult);
+  const allOn = familyIds.every((id) => st.packs.includes(id));
+  const keepAdult = PACK_IDS.filter((id) => PACKS[id].adult && st.packs.includes(id));
+  const toggleAll = () => onSetAll(allOn ? keepAdult : [...familyIds, ...keepAdult]);
 
   return (
     <details ref={ref} class={`pack-select ${st.customOnly ? "muted" : ""}`}>
@@ -313,6 +325,15 @@ function PackSelect(props: {
         <span class="chevron" aria-hidden="true" />
       </summary>
       <div class="pack-menu" role="group" aria-label="Word packs">
+        <label class="pack pack-all">
+          <input
+            type="checkbox"
+            disabled={!isHost || st.customOnly}
+            checked={allOn}
+            onChange={toggleAll}
+          />
+          <span>Select all</span>
+        </label>
         {PACK_IDS.map((id) => {
           const pack = PACKS[id];
           return (

@@ -109,12 +109,13 @@ export function RoomScreen(props: { code: string; profile: Profile; goHome: () =
                   <Canvas
                     room={room}
                     canDraw={view.phase === "drawing" && view.drawerId === view.you}
-                  />
-                  <Reactions
-                    room={room}
-                    canDraw={view.phase === "drawing" && view.drawerId === view.you}
-                  />
-                  <BoardOverlay view={view} send={send} onLeave={leave} />
+                  >
+                    <Reactions
+                      room={room}
+                      canDraw={view.phase === "drawing" && view.drawerId === view.you}
+                    />
+                    <BoardOverlay view={view} send={send} onLeave={leave} />
+                  </Canvas>
                 </div>
               )}
             </section>

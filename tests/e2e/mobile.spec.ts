@@ -90,6 +90,8 @@ test("a full turn fits on the phone screen and scores a guess", async ({ browser
   const word = await startTurn(host.page, guest.page);
 
   expect(await fitsOnScreen(host.page, [".canvas", ".toolbar", ".chat-form input"])).toEqual([]);
+  // No (you) tag: your own chip is marked by its color instead.
+  await expect(host.page.locator(".player.me")).not.toContainText("(you)");
   expect(await fitsOnScreen(guest.page, [".canvas", ".chat-form input"])).toEqual([]);
 
   // The drawer draws; the stroke shows up on the guesser's board.
@@ -99,17 +101,7 @@ test("a full turn fits on the phone screen and scores a guess", async ({ browser
   await host.page.mouse.down();
   await host.page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.7, { steps: 12 });
   await host.page.mouse.up();
-  await expect
-    .poll(() =>
-      guest.page.evaluate(() => {
-        const c = document.querySelector("canvas")!;
-        const d = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data;
-        let inked = 0;
-        for (let i = 0; i < d.length; i += 4) if (d[i]! < 128) inked++;
-        return inked;
-      }),
-    )
-    .toBeGreaterThan(100);
+  await expect.poll(() => inkOn(guest.page)).toBeGreaterThan(100);
 
   // Keyboard open: the visible screen shrinks; board and guess box stay in view.
   const size = guest.page.viewportSize()!;
@@ -123,7 +115,8 @@ test("a full turn fits on the phone screen and scores a guess", async ({ browser
     )
     .toBe(`${shrunk}px`);
   await guest.page.locator(".chat-form input").focus();
-  expect(await fitsOnScreen(guest.page, [".canvas", ".chat-form input"])).toEqual([]);
+  await expect(guest.page.locator("html")).toHaveAttribute("data-kb", "open");
+  expect(await fitsOnScreen(guest.page, [".canvas-viewport", ".chat-form input"])).toEqual([]);
 
   const input = guest.page.locator(".chat-form input");
   await input.fill(word.toUpperCase());
@@ -254,15 +247,39 @@ test("a full room says so instead of hanging on Joining", async ({ browser }, in
   await Promise.all([host.context.close(), guest.context.close(), third.context.close()]);
 });
 
-test("clearing the drawing takes a second tap", async ({ browser }, info) => {
+/** Dark pixels on the page's board, to tell a drawing from a blank one. */
+function inkOn(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const c = document.querySelector("canvas")!;
+    const d = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data;
+    let inked = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i]! < 128) inked++;
+    return inked;
+  });
+}
+
+test("clear takes a second tap, and undo brings the drawing back", async ({ browser }, info) => {
   const { host, guest } = await hostAndGuest(browser, phone(info));
   await startTurn(host.page, guest.page);
-  const clear = host.page.getByRole("button", { name: "Clear" });
+  const box = (await host.page.locator("canvas").boundingBox())!;
+  await host.page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.3);
+  await host.page.mouse.down();
+  await host.page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.7, { steps: 12 });
+  await host.page.mouse.up();
+  await expect.poll(() => inkOn(guest.page)).toBeGreaterThan(100);
+
+  // On a phone, clear lives in the "more" menu so the toolbar fits.
+  await host.page.getByRole("button", { name: "More tools" }).click();
+  const clear = host.page.getByRole("button", { name: "Clear board" });
   await clear.click();
   await expect(host.page.getByRole("button", { name: "Tap again to clear" })).toBeVisible();
-  await expect(host.page.getByRole("button", { name: "Clear", exact: true })).toBeVisible({
-    timeout: 5_000,
-  });
+  await expect(clear).toBeVisible({ timeout: 5_000 }); // disarms by itself
+  await clear.click();
+  await host.page.getByRole("button", { name: "Tap again to clear" }).click();
+  await expect.poll(() => inkOn(guest.page)).toBe(0);
+
+  await host.page.getByRole("button", { name: "Undo (Ctrl+Z)" }).click();
+  await expect.poll(() => inkOn(guest.page)).toBeGreaterThan(100);
   await host.context.close();
   await guest.context.close();
 });
@@ -321,6 +338,16 @@ test("word packs are one dropdown that summarises the choice", async ({ browser 
     "General, Animals +1 more",
   );
 
+  // Select all ticks every pack but leaves the 18+ one as it was.
+  await summary.click();
+  const box = (name: string | RegExp) => select.getByRole("checkbox", { name });
+  await box("Select all").check();
+  await expect(box("Food")).toBeChecked();
+  await expect(box(/NSFW/)).toBeChecked();
+  await box("Select all").uncheck();
+  await expect(box("Animals")).not.toBeChecked();
+  await expect(box(/NSFW/)).toBeChecked();
+
   await host.context.close();
   await guest.context.close();
 });
@@ -360,20 +387,31 @@ test("difficulty is a multi-select dropdown supporting checkbox combinations", a
   await guest.context.close();
 });
 
-test("drawer can toggle zoom out mode to get extra canvas margin", async ({ browser }, info) => {
+test("zoom in and out are separate, and zoomed in the board scrolls", async ({ browser }, info) => {
   const { host, guest } = await hostAndGuest(browser, phone(info));
   await startTurn(host.page, guest.page);
+  const page = host.page;
+  const viewport = page.locator(".canvas-viewport");
+  const width = async () => (await page.locator(".canvas").boundingBox())!.width;
+  const fit = await width();
 
-  const board = host.page.locator(".board");
-  await expect(board).not.toHaveClass(/is-zoomed-out/);
+  // On a phone, zoom lives in the "more" menu.
+  await page.getByRole("button", { name: "More tools" }).click();
+  await page.getByRole("button", { name: "Zoom in (+)" }).click();
+  await expect(page.locator(".zoom-chip")).toContainText("150%");
+  expect(await width()).toBeGreaterThan(fit * 1.4);
+  const scrolls = await viewport.evaluate((el) => el.scrollWidth > el.clientWidth);
+  expect(scrolls).toBe(true);
 
-  const zoomBtn = host.page.getByRole("button", { name: "Zoom out board" });
-  await zoomBtn.click();
-  await expect(board).toHaveClass(/is-zoomed-out/);
+  await page.getByRole("button", { name: "Zoom out (-)" }).click();
+  await page.getByRole("button", { name: "Zoom out (-)" }).click();
+  await expect(page.locator(".zoom-chip")).toContainText("75%");
+  expect(await width()).toBeLessThan(fit * 0.8);
 
-  const resetBtn = host.page.getByRole("button", { name: "Fit to screen" });
-  await resetBtn.click();
-  await expect(board).not.toHaveClass(/is-zoomed-out/);
+  // The chip fits the board again.
+  await page.locator(".zoom-chip").click();
+  await expect(page.locator(".zoom-chip")).toBeHidden();
+  expect(Math.abs((await width()) - fit)).toBeLessThan(2);
 
   await host.context.close();
   await guest.context.close();
@@ -414,8 +452,10 @@ test("guessers can like/dislike drawing and send emoji reactions", async ({ brow
   const { host, guest } = await hostAndGuest(browser, phone(info));
   await startTurn(host.page, guest.page);
 
-  // Guesser sees reaction bar
+  // Reactions start folded into one button; the guesser opens them.
   const reactionBar = guest.page.locator(".reaction-bar");
+  await expect(reactionBar).toBeHidden();
+  await guest.page.getByRole("button", { name: "React to the drawing" }).click();
   await expect(reactionBar).toBeVisible();
 
   // Guesser clicks like button

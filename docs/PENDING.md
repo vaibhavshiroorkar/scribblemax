@@ -7,6 +7,9 @@ Unreleased section of [CHANGELOG](CHANGELOG.md) in the same commit.
 
 - [ ] **Try voice chat on a real iPhone.** Playwright's WebKit has no fake
       microphone, so iOS voice is untested.
+- [ ] **Try pinch zoom and the keyboard layout on real phones** (one iPhone,
+      one Android): pinch and pan with two fingers while drawing, and type
+      a guess with the board in view. Only emulated so far.
 - [ ] **Play test with friends.** Note anything confusing, slow or unfair.
       Include at least one iPhone and one Android phone, and type a guess on
       each: the keyboard handling was only tested by shrinking an emulated
