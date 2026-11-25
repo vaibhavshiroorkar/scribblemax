@@ -12,7 +12,7 @@ Unreleased section of [CHANGELOG](CHANGELOG.md) in the same commit.
       each: the keyboard handling was only tested by shrinking an emulated
       browser window, not with a real on-screen keyboard.
 
-## Next milestone: hardening (0.5.0)
+## Next milestone: hardening (0.6.0)
 
 - [ ] Measure the request count of one real game in the Cloudflare dashboard
       and replace the budget estimate in DECISIONS with the number.
@@ -29,7 +29,7 @@ Unreleased section of [CHANGELOG](CHANGELOG.md) in the same commit.
       cap is hit, instead of a generic failure.
 - [ ] Per-IP rate limit on room creation (SECURITY: free-tier exhaustion).
 
-## Game features (0.6.0 and later)
+## Game features (0.7.0 and later)
 
 - [ ] Away players count toward max players for 30 min, so a room can look
       full. Possible fix: let a new player take an away seat's place when the

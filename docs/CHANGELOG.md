@@ -5,6 +5,10 @@ Open work is in [PENDING](PENDING.md); reasons are in [DECISIONS](DECISIONS.md).
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.5.0 (2026-11-25): Reactions, sound, themes, redo
+
 - Reactions: guessers can like or dislike a drawing and send floating emoji.
 - Sound effects (your turn, correct guess, last 10 seconds, game over,
   reactions) with a mute button, and confetti.
