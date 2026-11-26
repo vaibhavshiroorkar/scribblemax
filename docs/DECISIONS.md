@@ -336,3 +336,16 @@ in on Android, where the keyboard shrinks the page.
 **Verified** in emulated Pixel 7 (Chromium) and iPhone 13 (WebKit) by
 shrinking the viewport (`tests/e2e/mobile.spec.ts`). **Assumed** on real
 phones; see PENDING.
+
+## 2026-11-26: CI deploys main after the checks pass
+
+Pushing used to run CI only, so the live site fell behind `main` until
+someone ran `npm run deploy` by hand. Now a `deploy` job in `ci.yml` runs
+after the `check` job passes, on pushes to `main` only. It calls the same
+`npm run deploy` as a manual deploy, so the wrangler version comes from the
+lockfile, not from a third-party action. A concurrency group keeps two
+quick pushes from deploying out of order. The job ends with a smoke test of
+the live URL, so a broken deploy shows as a red run.
+
+Rejected: Cloudflare's Git integration (Workers Builds). It would deploy on
+every push whether or not the tests pass.

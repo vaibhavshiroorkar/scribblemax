@@ -37,6 +37,17 @@ Single steps: `npm test` (unit tests), `npm run smoke:local` (build first),
 
 ## Deploy it
 
+Every push to `main` deploys itself once CI passes: the `deploy` job in
+[.github/workflows/ci.yml](.github/workflows/ci.yml) runs `npm run deploy`
+and then smoke-tests the live site. Pull requests never deploy. The job
+needs two repo secrets (Settings > Secrets and variables > Actions):
+
+- `CLOUDFLARE_API_TOKEN`: a Cloudflare API token made from the "Edit
+  Cloudflare Workers" template.
+- `CLOUDFLARE_ACCOUNT_ID`: shown by `npx wrangler whoami`.
+
+To deploy by hand from your machine:
+
 ```bash
 npx wrangler login     # once, opens a browser
 npm run deploy

@@ -5,6 +5,8 @@ Open work is in [PENDING](PENDING.md); reasons are in [DECISIONS](DECISIONS.md).
 
 ## Unreleased
 
+- Every push to `main` now deploys to the live site once CI passes,
+  then smoke-tests it. Pull requests never deploy.
 - Scoring: harder words pay more (Medium x1.25, Hard x1.5), the first three
   correct guesses get a bonus (+50, +25, +10), and the drawer earns the
   average guess score across all guessers, so fast guessing pays the drawer

@@ -40,3 +40,36 @@ jobs:
           name: playwright-traces
           path: test-results/
           retention-days: 7
+
+  # Ships main to the live site once every check above has passed.
+  # Pull requests never deploy.
+  deploy:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Two quick pushes must not deploy out of order. The newer one waits.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Fail early if the Cloudflare secrets are missing
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in the repo's Actions secrets (see README, Deploy it)."
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install
+        run: npm ci
+      - name: Build and deploy
+        run: npm run deploy
+      - name: Smoke test the live site
+        run: npm run smoke -- https://scribblemax.vaibhavjtgz.workers.dev
