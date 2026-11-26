@@ -172,11 +172,29 @@ async function main() {
   await ben.waitFor((m) => m.t === "draw" && m.ops[0].s === "s1", "stroke relay");
   check(true, "stroke reaches guesser");
   ben.send({ t: "draw", ops: [stroke] });
+
+  // The canvas is bigger than the board: a stroke in the margin, at
+  // negative coordinates, is accepted. The drawer's view reaches everyone;
+  // a guesser's is dropped.
+  const margin = { k: "line", s: "s2", c: "#000000", w: 4, p: [-390, -310, -100, -50] };
+  ana.send({ t: "draw", ops: [margin] });
+  await ben.waitFor((m) => m.t === "draw" && m.ops[0].s === "s2", "margin stroke relay");
+  check(true, "a stroke outside the old board reaches guesser");
+  ben.send({ t: "camera", camera: { z: 2, x: 100, y: 100 } });
+  ana.send({ t: "camera", camera: { z: 0.5, x: 400, y: 320 } });
+  await ben.waitFor((m) => m.t === "camera" && m.camera.z === 0.5, "camera relay");
+  check(true, "drawer's zoom reaches guesser");
+
   const cy = await new Bot("Cy", code).connect();
   const replay = await cy.waitFor((m) => m.t === "canvas", "canvas replay");
   check(
-    replay.ops.length === 1 && replay.ops[0].s === "s1",
+    replay.ops.length === 2 && replay.ops[0].s === "s1",
     "late joiner gets canvas; non-drawer stroke dropped",
+  );
+  const cyCamera = await cy.waitFor((m) => m.t === "camera", "camera replay");
+  check(
+    cyCamera.camera.z === 0.5 && !ana.messages.some((m) => m.t === "camera"),
+    "late joiner gets the drawer's view; a guesser's view is dropped",
   );
 
   // Reactions: fixed emoji only, from guessers only, on their own rate limit.

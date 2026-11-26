@@ -6,12 +6,32 @@
 // pointer event would cost far more of the free-tier request budget (see
 // docs/DECISIONS.md) for no visible gain.
 //
-// Zoom is local to each screen: it changes how big the board looks, never
-// the drawing. Everyone can pinch (phones) or Ctrl+scroll (desktop); the
-// drawer also gets zoom buttons.
+// The canvas is bigger than the board (see WORLD). The drawer zooms and
+// scrolls over it, by buttons, pinch, Ctrl+scroll or the scrollbars, and
+// everyone else follows the drawer's view, so zooming out shows them the
+// extra canvas too. The view travels as a "camera" message (camera.ts).
 import type { ComponentChildren } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
-import { BRUSH_SIZES, CANVAS_HEIGHT, CANVAS_WIDTH, type DrawOp } from "../shared/protocol";
+import {
+  BRUSH_SIZES,
+  CANVAS_WIDTH,
+  MAX_ZOOM,
+  MIN_ZOOM,
+  WORLD,
+  type Camera,
+  type DrawOp,
+} from "../shared/protocol";
+import {
+  cameraAt,
+  clampCamera,
+  DEFAULT_CAMERA,
+  roundCamera,
+  sameCamera,
+  scrollFor,
+  worldAt,
+  zoomAround,
+  type Point,
+} from "./camera";
 import {
   ClearIcon,
   EraserIcon,
@@ -24,10 +44,11 @@ import {
 } from "./Icons";
 import { loadRecentColors, MAX_RECENT_COLORS, saveRecentColors } from "./identity";
 import {
+  CANVAS_PX_H,
+  CANVAS_PX_W,
   drawPolyline,
   drawStrokePiece,
   PAPER,
-  RES,
   renderAll,
   renderOp,
   setBoardUnits,
@@ -43,10 +64,14 @@ const FLUSH_MS = 50;
  */
 const TOUCH_HOLD_MS = 90;
 
-/** Zoom steps for the buttons. 1 is the whole board fitted to the screen. */
-export const ZOOM_STEPS = [0.5, 0.75, 1, 1.5, 2, 3] as const;
-const MIN_ZOOM = ZOOM_STEPS[0];
-const MAX_ZOOM = ZOOM_STEPS[ZOOM_STEPS.length - 1]!;
+/** Zoom steps for the buttons: 1 shows the board, 0.5 the whole canvas. */
+const ZOOM_STEPS = [MIN_ZOOM, 0.75, 1, 1.5, 2, MAX_ZOOM] as const;
+
+/** The drawer sends its view at most this often while it changes. */
+const CAMERA_SEND_MS = 120;
+
+/** How wide the canvas element is, relative to the viewport, per unit of zoom. */
+const WORLD_PER_BOARD = WORLD.w / CANVAS_WIDTH;
 
 export const PALETTE = [
   "#000000",
@@ -68,7 +93,6 @@ export const PALETTE = [
 ];
 
 type Tool = "brush" | "eraser" | "fill";
-type Point = [number, number];
 
 interface Props {
   room: RoomHandle;
@@ -93,7 +117,7 @@ interface Stroke {
 interface Pinch {
   startDist: number;
   startZoom: number;
-  /** The board point (in zoom-1 CSS pixels) under the fingers at the start. */
+  /** The world point under the fingers at the start. */
   anchor: Point;
 }
 
@@ -109,7 +133,12 @@ export function Canvas({ room, canDraw, children }: Props) {
   const [moreOpen, setMoreOpen] = useState(false);
   const [recent, setRecent] = useState<string[]>(loadRecentColors);
   const [zoom, setZoomState] = useState(1);
-  const zoomRef = useRef(1);
+  /** The view now. A ref: pinch and scroll update it many times a second. */
+  const cam = useRef<Camera>(DEFAULT_CAMERA);
+  /** Bumped to re-apply the scroll position even when the zoom is unchanged. */
+  const [layoutTick, setLayoutTick] = useState(0);
+  const canDrawRef = useRef(canDraw);
+  canDrawRef.current = canDraw;
   /** CSS pixels per board unit, for the brush-size cursor. */
   const [pxPerUnit, setPxPerUnit] = useState(1);
   /** Stack of strokes that have been undone, for redo */
@@ -165,61 +194,102 @@ export function Canvas({ room, canDraw, children }: Props) {
     if (c) renderAll(c, room.getCanvas());
   }, [room.getCanvas]);
 
-  // Track the board's on-screen scale for the brush cursor.
-  useEffect(() => {
-    const el = canvasRef.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(() => setPxPerUnit(el.clientWidth / CANVAS_WIDTH));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
+  // Camera
 
-  // Zoom
+  /** Set when the scroll position must follow `cam` after the next layout. */
+  const pendingScroll = useRef(false);
+  const lastSent = useRef<Camera | null>(null);
+  const sendTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  /** Where to scroll after the next layout, so a chosen board point stays put. */
-  const pendingScroll = useRef<{ anchor: Point; screen: Point } | null>(null);
-
-  /**
-   * Zoom to `z`, keeping the board point under `screen` (viewport-relative
-   * CSS pixels; default: the middle of the viewport) in the same place.
-   */
-  const setZoom = (z: number, screen?: Point) => {
+  const vpSize = (): [number, number] => {
     const vp = viewportRef.current;
-    const next = clamp(z, MIN_ZOOM, MAX_ZOOM);
-    if (vp) {
-      const at: Point = screen ?? [vp.clientWidth / 2, vp.clientHeight / 2];
-      const old = zoomRef.current;
-      pendingScroll.current = {
-        anchor: [(vp.scrollLeft + at[0]) / old, (vp.scrollTop + at[1]) / old],
-        screen: at,
-      };
-    }
-    zoomRef.current = next;
-    setZoomState(next);
+    return vp ? [vp.clientWidth, vp.clientHeight] : [CANVAS_WIDTH, CANVAS_WIDTH];
+  };
+
+  /** Drawer only: send the view, at most every CAMERA_SEND_MS, always the latest. */
+  const publish = () => {
+    if (!canDrawRef.current || sendTimer.current !== undefined) return;
+    sendTimer.current = setTimeout(() => {
+      sendTimer.current = undefined;
+      if (!canDrawRef.current) return;
+      const c = roundCamera(cam.current);
+      if (lastSent.current && sameCamera(lastSent.current, c)) return;
+      lastSent.current = c;
+      room.sendCamera(c);
+    }, CAMERA_SEND_MS);
+  };
+  useEffect(() => () => clearTimeout(sendTimer.current), []);
+
+  /** Show camera `c`: the zoom now, the scroll position after layout. */
+  const applyCamera = (c: Camera) => {
+    cam.current = clampCamera(c);
+    pendingScroll.current = true;
+    setZoomState(cam.current.z);
+    setLayoutTick((n) => n + 1);
   };
 
   useLayoutEffect(() => {
     const vp = viewportRef.current;
-    const p = pendingScroll.current;
-    if (!vp || !p) return;
-    pendingScroll.current = null;
-    vp.scrollLeft = p.anchor[0] * zoom - p.screen[0];
-    vp.scrollTop = p.anchor[1] * zoom - p.screen[1];
-  }, [zoom]);
+    if (!vp || !pendingScroll.current) return;
+    pendingScroll.current = false;
+    const [left, top] = scrollFor(cam.current, vp.clientWidth, vp.clientHeight);
+    vp.scrollLeft = left;
+    vp.scrollTop = top;
+    publish();
+  }, [zoom, layoutTick]);
+
+  // Follow the server's view: the default on each new turn, the drawer's
+  // view for everyone else, and our own view back after a reconnect.
+  useEffect(() => {
+    applyCamera(room.getCamera() ?? DEFAULT_CAMERA);
+    return room.onCamera((c) => {
+      lastSent.current = c;
+      applyCamera(c ?? DEFAULT_CAMERA);
+    });
+  }, [room.onCamera, room.getCamera]);
+
+  /** The drawer scrolled: scrollbars, the wheel, or our own scroll after a zoom. */
+  const onScroll = () => {
+    const vp = viewportRef.current;
+    if (!vp || !canDraw || pendingScroll.current) return;
+    const [vw, vh] = vpSize();
+    cam.current = clampCamera(cameraAt([vp.scrollLeft, vp.scrollTop], cam.current.z, vw, vh));
+    publish();
+  };
+
+  // A resized board (rotation, keyboard, window) keeps showing the same view.
+  useEffect(() => {
+    const vp = viewportRef.current;
+    const el = canvasRef.current;
+    if (!vp || !el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => {
+      setPxPerUnit(el.clientWidth / WORLD.w);
+      applyCamera(cam.current);
+    });
+    ro.observe(vp);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  /**
+   * Drawer only: zoom to `z`, keeping the world point under `screen`
+   * (viewport-relative CSS pixels; default: the middle) in the same place.
+   */
+  const setZoom = (z: number, screen?: Point) => {
+    const [vw, vh] = vpSize();
+    const at: Point = screen ?? [vw / 2, vh / 2];
+    applyCamera(zoomAround(z, worldAt(cam.current, at, vw, vh), at, vw, vh));
+  };
+
+  const fit = () => applyCamera(DEFAULT_CAMERA);
 
   const zoomStep = (dir: 1 | -1) => {
-    const z = zoomRef.current;
+    const z = cam.current.z;
     const steps: readonly number[] = ZOOM_STEPS;
     const next =
       dir > 0 ? steps.find((s) => s > z + 0.01) : [...steps].reverse().find((s) => s < z - 0.01);
     if (next !== undefined) setZoom(next);
   };
-
-  // Every new turn starts with the whole board in view.
-  useEffect(() => {
-    zoomRef.current = 1;
-    setZoomState(1);
-  }, [canDraw, room.view?.drawerId, room.view?.round]);
 
   // Ctrl+scroll (and a trackpad pinch, which browsers send as Ctrl+scroll)
   // zooms around the cursor instead of zooming the whole page.
@@ -229,11 +299,9 @@ export function Canvas({ room, canDraw, children }: Props) {
     const onWheel = (e: WheelEvent) => {
       if (!e.ctrlKey) return;
       e.preventDefault();
+      if (!canDrawRef.current) return;
       const r = vp.getBoundingClientRect();
-      setZoom(zoomRef.current * Math.exp(-e.deltaY * 0.01), [
-        e.clientX - r.left,
-        e.clientY - r.top,
-      ]);
+      setZoom(cam.current.z * Math.exp(-e.deltaY * 0.01), [e.clientX - r.left, e.clientY - r.top]);
     };
     vp.addEventListener("wheel", onWheel, { passive: false });
     return () => vp.removeEventListener("wheel", onWheel);
@@ -288,11 +356,12 @@ export function Canvas({ room, canDraw, children }: Props) {
     if (c) renderAll(c, room.getCanvas());
   };
 
+  /** The world point under the pointer. */
   const toCanvas = (e: PointerEvent): Point => {
     const rect = canvasRef.current!.getBoundingClientRect();
-    const x = Math.round(((e.clientX - rect.left) / rect.width) * CANVAS_WIDTH);
-    const y = Math.round(((e.clientY - rect.top) / rect.height) * CANVAS_HEIGHT);
-    return [clamp(x, 0, CANVAS_WIDTH - 1), clamp(y, 0, CANVAS_HEIGHT - 1)];
+    const x = Math.round(WORLD.x0 + ((e.clientX - rect.left) / rect.width) * WORLD.w);
+    const y = Math.round(WORLD.y0 + ((e.clientY - rect.top) / rect.height) * WORLD.h);
+    return [clamp(x, WORLD.x0, WORLD.x0 + WORLD.w - 1), clamp(y, WORLD.y0, WORLD.y0 + WORLD.h - 1)];
   };
 
   const viewportPoint = (p: Point): Point => {
@@ -301,30 +370,28 @@ export function Canvas({ room, canDraw, children }: Props) {
   };
 
   const startPinch = () => {
-    const vp = viewportRef.current;
     const [a, b] = [...touches.current.values()];
-    if (!vp || !a || !b) return;
-    const m = viewportPoint(mid(a, b));
-    const z = zoomRef.current;
+    if (!a || !b) return;
+    const [vw, vh] = vpSize();
     pinch.current = {
       startDist: Math.max(1, dist(a, b)),
-      startZoom: z,
-      anchor: [(vp.scrollLeft + m[0]) / z, (vp.scrollTop + m[1]) / z],
+      startZoom: cam.current.z,
+      anchor: worldAt(cam.current, viewportPoint(mid(a, b)), vw, vh),
     };
   };
 
   const movePinch = () => {
-    const vp = viewportRef.current;
     const p = pinch.current;
     const [a, b] = [...touches.current.values()];
-    if (!vp || !p || !a || !b) return;
-    const z = clamp((p.startZoom * dist(a, b)) / p.startDist, MIN_ZOOM, MAX_ZOOM);
-    pendingScroll.current = { anchor: p.anchor, screen: viewportPoint(mid(a, b)) };
-    zoomRef.current = z;
-    setZoomState(z);
+    if (!p || !a || !b) return;
+    const [vw, vh] = vpSize();
+    const z = (p.startZoom * dist(a, b)) / p.startDist;
+    applyCamera(zoomAround(z, p.anchor, viewportPoint(mid(a, b)), vw, vh));
   };
 
   const onDown = (e: PointerEvent) => {
+    // Only the drawer draws, zooms and pans; everyone else follows.
+    if (!canDraw) return;
     if (e.pointerType === "touch") {
       touches.current.set(e.pointerId, [e.clientX, e.clientY]);
       if (touches.current.size === 2) {
@@ -335,7 +402,7 @@ export function Canvas({ room, canDraw, children }: Props) {
       if (touches.current.size > 2) return;
     }
     const c = ctx();
-    if (!canDraw || !c || e.button > 0) return;
+    if (!c || e.button > 0) return;
     // Strokes start on the board itself, not in the margin around it.
     if (e.target !== canvasRef.current) return;
     setPaletteOpen(false); // tapping the board closes the popovers
@@ -476,7 +543,7 @@ export function Canvas({ room, canDraw, children }: Props) {
       if (key === "f") return setTool("fill");
       if (key === "+" || key === "=") return zoomStep(1);
       if (key === "-" || key === "_") return zoomStep(-1);
-      if (key === "0") return setZoom(1);
+      if (key === "0") return fit();
       if (key >= "1" && key <= "4") {
         const s = BRUSH_SIZES[parseInt(key, 10) - 1];
         if (s !== undefined) pickSize(s);
@@ -542,7 +609,8 @@ export function Canvas({ room, canDraw, children }: Props) {
       <div class="board-frame">
         <div
           ref={viewportRef}
-          class={`canvas-viewport ${zoom > 1.01 ? "is-zoomed-in" : ""}`}
+          class={`canvas-viewport ${canDraw && zoom > MIN_ZOOM + 0.01 ? "can-pan" : ""}`}
+          onScroll={onScroll}
           onPointerDown={onDown}
           onPointerMove={onMove}
           onPointerUp={onUp}
@@ -552,17 +620,17 @@ export function Canvas({ room, canDraw, children }: Props) {
             ref={canvasRef}
             class={`canvas ${canDraw ? `can-draw tool-${tool}` : ""}`}
             style={{
-              width: `${zoom * 100}%`,
+              width: `${zoom * WORLD_PER_BOARD * 100}%`,
               cursor:
                 canDraw && tool !== "fill" ? brushCursor(strokeWidth() * pxPerUnit) : undefined,
             }}
-            width={CANVAS_WIDTH * RES}
-            height={CANVAS_HEIGHT * RES}
+            width={CANVAS_PX_W}
+            height={CANVAS_PX_H}
             aria-label="Drawing board"
           />
         </div>
-        {Math.abs(zoom - 1) > 0.01 && (
-          <button class="zoom-chip" onClick={() => setZoom(1)} title="Fit the board to the screen">
+        {canDraw && Math.abs(zoom - 1) > 0.01 && (
+          <button class="zoom-chip" onClick={fit} title="Back to 100%">
             {pct} <span aria-hidden="true">x</span>
           </button>
         )}
@@ -692,7 +760,7 @@ export function Canvas({ room, canDraw, children }: Props) {
               <div class="more-menu" role="menu" aria-label="More tools">
                 <div class="more-zoom">
                   {zoomOutBtn}
-                  <button class="zoom-level" onClick={() => setZoom(1)} title="Fit to screen">
+                  <button class="zoom-level" onClick={fit} title="Back to 100%">
                     {pct}
                   </button>
                   {zoomInBtn}

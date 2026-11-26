@@ -46,6 +46,16 @@ so `Env` types match. Durable Object class renames need a new migration tag.
 
 What went wrong, how it was caught, what it cost, and the fix.
 
+**2026-11-26: "Copy link" did nothing in in-app browsers.**
+The button used the clipboard API, with `window.prompt` as the fallback.
+Browsers inside apps (and the Claude app's pane) refuse the clipboard API
+and silently block prompts, so a click did nothing visible. Reported by the
+owner; reproduced in the pane, where the console showed "Write permission
+denied". Cost: friends had to copy the link by hand. Fix: fall back to
+`execCommand("copy")` on the link box, then leave the link selected and
+say so. Unit tests cover each path; the fallback in real WhatsApp is in
+PENDING.
+
 **2026-11-20: late joiners would have seen a blank canvas.**
 The server sends the canvas history on join, before the first view. The
 Canvas component only mounts once a view exists, so it would have missed the

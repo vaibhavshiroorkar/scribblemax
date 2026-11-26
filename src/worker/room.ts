@@ -18,6 +18,7 @@ import {
   type ChatLine,
   type ClientMessage,
   type RtcSignal,
+  type Camera,
   type DrawOp,
   type IceServer,
   type RoomInfo,
@@ -35,6 +36,8 @@ const MAX_STORED_OPS = 4_000;
 const RATES = {
   chat: { burst: 5, perSec: 1 },
   draw: { burst: 40, perSec: 25 },
+  // The drawer's zoom and scroll; clients send at most about 8 a second.
+  camera: { burst: 10, perSec: 10 },
   react: { burst: 5, perSec: 2 },
   // Connection set-up sends a burst of ICE candidates per peer, then nothing.
   rtc: { burst: 80, perSec: 30 },
@@ -66,6 +69,8 @@ export class Room extends DurableObject<Env> {
    * cheaper than a storage write per stroke. See docs/DECISIONS.md.
    */
   private ops: DrawOp[] = [];
+  /** The drawer's view this turn, for late joiners. Null means the default. */
+  private camera: Camera | null = null;
   private buckets = new Map<string, Record<RateKind, Bucket>>();
   /** Relay credentials shared by the room, renewed at half their lifetime. */
   private ice: { servers: IceServer[]; relay: boolean; renewAt: number } | null = null;
@@ -150,6 +155,8 @@ export class Room extends DurableObject<Env> {
       switch (msg.t) {
         case "draw":
           return this.onDraw(playerId, msg.ops, now);
+        case "camera":
+          return this.onCamera(playerId, msg.camera, now);
         case "chat":
           if (!this.allow(playerId, "chat", now)) throw new G.GameError("Slow down a little.");
           fx = G.chat(game, playerId, msg.text, now);
@@ -241,6 +248,7 @@ export class Room extends DurableObject<Env> {
     );
     setAttachment(ws, { playerId });
     this.send(ws, { t: "canvas", ops: this.ops });
+    if (this.camera) this.send(ws, { t: "camera", camera: this.camera });
     await this.commit(fx, before, true);
   }
 
@@ -250,6 +258,13 @@ export class Room extends DurableObject<Env> {
     if (!this.allow(playerId, "draw", now)) return;
     this.ops = applyOps(this.ops, ops, MAX_STORED_OPS);
     this.broadcast({ t: "draw", ops }, (id) => id !== playerId);
+  }
+
+  private onCamera(playerId: string, camera: Camera, now: number): void {
+    if (!this.game || !G.canDraw(this.game, playerId)) return;
+    if (!this.allow(playerId, "camera", now)) return;
+    this.camera = camera;
+    this.broadcast({ t: "camera", camera }, (id) => id !== playerId);
   }
 
   /** Pass a voice set-up message to one player, if both are in voice. */
@@ -325,6 +340,7 @@ export class Room extends DurableObject<Env> {
     if (!game) return;
     if (fx.clearCanvas) {
       this.ops = [];
+      this.camera = null;
       this.broadcast({ t: "canvas", ops: [] });
     }
     const changed = JSON.stringify(game) !== before;
@@ -393,6 +409,7 @@ export class Room extends DurableObject<Env> {
       buckets = {
         chat: { tokens: RATES.chat.burst, at: now },
         draw: { tokens: RATES.draw.burst, at: now },
+        camera: { tokens: RATES.camera.burst, at: now },
         react: { tokens: RATES.react.burst, at: now },
         rtc: { tokens: RATES.rtc.burst, at: now },
       };

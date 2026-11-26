@@ -18,6 +18,7 @@ import {
   type PackId,
 } from "../shared/words";
 import { inviteUrl } from "./api";
+import { copyText, type CopyResult } from "./clipboard";
 
 interface Props {
   view: RoomView;
@@ -237,18 +238,13 @@ function CustomWords({ view, patch }: { view: RoomView; patch: (p: SettingsPatch
 }
 
 function InviteCard({ code }: { code: string }) {
-  const [copied, setCopied] = useState(false);
+  const [result, setResult] = useState<CopyResult | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const url = inviteUrl(code);
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch (err) {
-      // Clipboard needs HTTPS or localhost; on a LAN IP the user copies by hand.
-      console.warn("clipboard write failed", err);
-      window.prompt("Copy this invite link:", url);
-    }
+    if (!inputRef.current) return;
+    setResult(await copyText(url, inputRef.current));
+    setTimeout(() => setResult(null), 2500);
   };
   const share = () => navigator.share?.({ title: "Scribblemax", text: "Join my game!", url });
   return (
@@ -259,13 +255,18 @@ function InviteCard({ code }: { code: string }) {
       </p>
       <div class="invite-row">
         <input
+          ref={inputRef}
           readOnly
           value={url}
           onFocus={(e) => e.currentTarget.select()}
           aria-label="Invite link"
         />
         <button class="btn" onClick={copy}>
-          {copied ? "Copied" : "Copy link"}
+          {result === "copied"
+            ? "Copied"
+            : result === "selected"
+              ? "Selected, copy it"
+              : "Copy link"}
         </button>
         {"share" in navigator && (
           <button class="btn" onClick={share}>

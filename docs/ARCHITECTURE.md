@@ -100,12 +100,13 @@ Client to server (each validated with zod):
 | `choose`    | `index` 0-2           | drawer only                                                |
 | `chat`      | `text` (1-120 chars)  | also how you guess                                         |
 | `draw`      | `ops` (1-40)          | drawer only                                                |
+| `camera`    | `camera {z, x, y}`    | drawer only: the drawer's zoom and view, see below         |
 | `kick`      | `playerId`            | host only                                                  |
 | `playAgain` |                       | anyone, from game over                                     |
 
 Server to client: `view` (the room as you see it), `chat` (one line), `draw`
-(ops to append), `canvas` (replace the whole canvas), `error` (a rule said no),
-`kicked`.
+(ops to append), `canvas` (replace the whole canvas), `camera` (the drawer's
+view), `error` (a rule said no), `kicked`.
 
 Heartbeat: the client sends the plain text `ping` every 20 s and the runtime
 answers `pong` without waking the room (see DECISIONS).
@@ -115,7 +116,18 @@ another tab, 4003 kicked, 4404 room gone.
 
 ### Drawing ops
 
-The canvas is 800 x 640 units (5:4) on every device; each client scales it.
+The board is 800 x 640 units (5:4) on every device; each client scales it.
+The canvas around it is twice that each way (`WORLD` in `protocol.ts`): x
+from -400 to 1200, y from -320 to 960. At 100% zoom you see the board; at
+50% the whole canvas. Zoom 1 at the board's centre is the default view.
+
+The drawer's view is a `camera {z, x, y}`: the zoom and the world point in
+the middle of the screen. Every screen has the board's 5:4 shape, so the
+same camera shows the same area on a phone and a desktop. The drawer sends
+it at most every 120 ms while it changes; the server keeps the latest for
+late joiners and forgets it when a new turn clears the canvas. Everyone
+else follows it and cannot zoom or pan on their own. The math is in
+`src/client/camera.ts`.
 
 - `line {s, c, w, p}`: a stroke segment. `s` is the stroke id, `p` a flat
   `[x0, y0, x1, y1, ...]` list. The drawer streams a stroke as several `line`

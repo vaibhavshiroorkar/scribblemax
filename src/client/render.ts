@@ -1,21 +1,25 @@
 // Paints drawing ops onto a 2D canvas. Every client replays the same ops in
 // the same order, so every screen shows the same picture.
 import { visibleOps } from "../shared/drawing";
-import type { DrawOp } from "../shared/protocol";
+import { WORLD, type DrawOp } from "../shared/protocol";
 
 export const PAPER = "#ffffff";
 
 /**
- * Backing-store pixels per drawing unit. The board is 800x640 units on every
- * device; at 1.5x the canvas holds 1200x960 pixels, enough for a 3x phone
- * screen showing the board about 370 CSS pixels wide, without blur. Higher
- * would slow the bucket fill, which reads every pixel.
+ * Backing-store pixels per drawing unit. The canvas holds the whole world
+ * (1600x1280 units, see WORLD), so at 1.5x it is 2400x1920 pixels: enough
+ * for a 3x phone screen showing the board about 370 CSS pixels wide, without
+ * blur. Higher would slow the bucket fill, which reads every pixel.
  */
 export const RES = 1.5;
 
-/** All drawing code works in board units; this maps them onto the pixels. */
+/** Canvas size in pixels. */
+export const CANVAS_PX_W = WORLD.w * RES;
+export const CANVAS_PX_H = WORLD.h * RES;
+
+/** All drawing code works in world units; this maps them onto the pixels. */
 export function setBoardUnits(ctx: CanvasRenderingContext2D): void {
-  ctx.setTransform(RES, 0, 0, RES, 0, 0);
+  ctx.setTransform(RES, 0, 0, RES, -WORLD.x0 * RES, -WORLD.y0 * RES);
 }
 
 /** How far (per RGB channel, 0-255) a pixel may differ and still be filled. */
@@ -48,7 +52,7 @@ export function renderAll(ctx: CanvasRenderingContext2D, ops: readonly DrawOp[])
 
 export function renderOp(ctx: CanvasRenderingContext2D, op: DrawOp): void {
   if (op.k === "line") drawPolyline(ctx, op.p, op.c, op.w);
-  else if (op.k === "fill") floodFill(ctx, op.x, op.y, op.c);
+  else if (op.k === "fill") floodFill(ctx, op.x - WORLD.x0, op.y - WORLD.y0, op.c);
   // undo never reaches here, and a clear only shows through renderAll:
   // applyOps resolves both into the history.
 }
@@ -118,7 +122,8 @@ function setPen(ctx: CanvasRenderingContext2D, color: string, width: number): vo
 }
 
 /**
- * Bucket fill from (x, y). An iterative 4-way fill over a Uint32 view of the
+ * Bucket fill from (x, y), in units from the canvas's top-left corner (not
+ * world units: renderOp converts). An iterative 4-way fill over a Uint32 view of the
  * pixels: one array read per pixel, no recursion depth limit. The tolerance
  * swallows the soft antialiased edge of brush strokes, which would otherwise
  * leave a pale halo inside every outline.

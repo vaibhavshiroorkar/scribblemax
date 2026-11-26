@@ -8,6 +8,7 @@
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import { applyOps, splitOps } from "../shared/drawing";
 import type {
+  Camera,
   ChatLine,
   ClientMessage,
   DrawOp,
@@ -55,6 +56,9 @@ export function useRoom(code: string, profile: Profile) {
   const wsRef = useRef<WebSocket | null>(null);
   const canvasListeners = useRef(new Set<(e: CanvasEvent) => void>());
   const canvasHistory = useRef<DrawOp[]>([]);
+  /** The drawer's view; null is the default (the whole board). */
+  const camera = useRef<Camera | null>(null);
+  const cameraListeners = useRef(new Set<(c: Camera | null) => void>());
   const rtcListeners = useRef(new Set<(from: string, signal: RtcSignal) => void>());
   const reactionListeners = useRef(new Set<(e: { fromId: string; emoji: Reaction }) => void>());
   /** Routes for voice; STUN until the server sends its list. */
@@ -72,6 +76,10 @@ export function useRoom(code: string, profile: Profile) {
       canvasHistory.current = applyOps(e.kind === "reset" ? [] : canvasHistory.current, e.ops);
       canvasListeners.current.forEach((fn) => fn(e));
     };
+    const emitCamera = (c: Camera | null) => {
+      camera.current = c;
+      cameraListeners.current.forEach((fn) => fn(c));
+    };
 
     const handle = (msg: ServerMessage) => {
       switch (msg.t) {
@@ -87,7 +95,13 @@ export function useRoom(code: string, profile: Profile) {
           emitCanvas({ kind: "ops", ops: msg.ops });
           break;
         case "canvas":
+          // A new turn, or a (re)join: the server follows with a "camera"
+          // if the drawer has moved away from the default view.
+          emitCamera(null);
           emitCanvas({ kind: "reset", ops: msg.ops });
+          break;
+        case "camera":
+          emitCamera(msg.camera);
           break;
         case "error":
           // An error before the first view means the join itself was
@@ -252,6 +266,22 @@ export function useRoom(code: string, profile: Profile) {
 
   const getCanvas = useCallback(() => canvasHistory.current, []);
 
+  const onCamera = useCallback((fn: (c: Camera | null) => void) => {
+    cameraListeners.current.add(fn);
+    return () => void cameraListeners.current.delete(fn);
+  }, []);
+
+  const getCamera = useCallback(() => camera.current, []);
+
+  /** The drawer's own view: remember it (for a remount), then send. */
+  const sendCamera = useCallback(
+    (c: Camera) => {
+      camera.current = c;
+      send({ t: "camera", camera: c });
+    },
+    [send],
+  );
+
   const onRtc = useCallback((fn: (from: string, signal: RtcSignal) => void) => {
     rtcListeners.current.add(fn);
     return () => void rtcListeners.current.delete(fn);
@@ -282,6 +312,9 @@ export function useRoom(code: string, profile: Profile) {
     onCanvas,
     drawLocal,
     getCanvas,
+    onCamera,
+    getCamera,
+    sendCamera,
     onRtc,
     getIce,
     onReaction,

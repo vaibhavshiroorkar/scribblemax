@@ -853,9 +853,10 @@ button:focus-visible {
   margin: 0 auto;
 }
 
-/* The window onto the board. At 100% the board fills it exactly; zoomed in
-   it scrolls (two fingers on phones, the scroll wheel on desktop); zoomed
-   out the board floats in the middle with room around it. */
+/* The window onto the canvas, which is twice the board each way. At 100% it
+   shows the board; at 50% the whole canvas. The drawer scrolls it (two
+   fingers on phones, the wheel or scrollbars on desktop); everyone else
+   follows the drawer's view, set from script. */
 .canvas-viewport {
   display: flex;
   aspect-ratio: var(--board-w) / var(--board-h);
@@ -871,7 +872,7 @@ button:focus-visible {
   scrollbar-width: thin;
 }
 
-.canvas-viewport.is-zoomed-in {
+.canvas-viewport.can-pan {
   overflow: auto;
 }
 

@@ -15,6 +15,12 @@ Unreleased section of [CHANGELOG](CHANGELOG.md) in the same commit.
       each: the keyboard handling was only tested by shrinking an emulated
       browser window, not with a real on-screen keyboard.
 
+- [ ] **Try the bigger canvas on a real phone**: zoom out to 50%, bucket
+      fill a large empty area, and check it does not lag. Only measured in
+      emulated browsers on a desktop.
+- [ ] **Try "Copy link" inside WhatsApp's or Instagram's browser** on a
+      phone. The fallback was tested only in the Claude app's browser pane.
+
 ## Next milestone: hardening (0.6.0)
 
 - [ ] Measure the request count of one real game in the Cloudflare dashboard

@@ -89,13 +89,15 @@ test("a full turn fits on the phone screen and scores a guess", async ({ browser
   const { host, guest } = await hostAndGuest(browser, phone(info));
   const word = await startTurn(host.page, guest.page);
 
-  expect(await fitsOnScreen(host.page, [".canvas", ".toolbar", ".chat-form input"])).toEqual([]);
+  expect(
+    await fitsOnScreen(host.page, [".canvas-viewport", ".toolbar", ".chat-form input"]),
+  ).toEqual([]);
   // No (you) tag: your own chip is marked by its color instead.
   await expect(host.page.locator(".player.me")).not.toContainText("(you)");
-  expect(await fitsOnScreen(guest.page, [".canvas", ".chat-form input"])).toEqual([]);
+  expect(await fitsOnScreen(guest.page, [".canvas-viewport", ".chat-form input"])).toEqual([]);
 
   // The drawer draws; the stroke shows up on the guesser's board.
-  const board = host.page.locator("canvas");
+  const board = host.page.locator(".canvas-viewport");
   const box = (await board.boundingBox())!;
   await host.page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.3);
   await host.page.mouse.down();
@@ -261,7 +263,7 @@ function inkOn(page: Page): Promise<number> {
 test("clear takes a second tap, and undo brings the drawing back", async ({ browser }, info) => {
   const { host, guest } = await hostAndGuest(browser, phone(info));
   await startTurn(host.page, guest.page);
-  const box = (await host.page.locator("canvas").boundingBox())!;
+  const box = (await host.page.locator(".canvas-viewport").boundingBox())!;
   await host.page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.3);
   await host.page.mouse.down();
   await host.page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.7, { steps: 12 });
@@ -417,6 +419,50 @@ test("zoom in and out are separate, and zoomed in the board scrolls", async ({ b
   await guest.context.close();
 });
 
+test("the drawer's zoom shows to everyone, and zoomed out there is more canvas", async ({
+  browser,
+}, info) => {
+  const { host, guest } = await hostAndGuest(browser, phone(info));
+  await startTurn(host.page, guest.page);
+  /** How many times wider than its window the canvas is drawn: 2 at 100%, 1 at 50%. */
+  const ratio = (page: Page) =>
+    page
+      .locator(".canvas-viewport")
+      .evaluate((vp) => vp.querySelector("canvas")!.clientWidth / vp.clientWidth);
+  expect(await ratio(guest.page)).toBeCloseTo(2, 1);
+
+  await host.page.getByRole("button", { name: "More tools" }).click();
+  await host.page.getByRole("button", { name: "Zoom out (-)" }).click();
+  await host.page.getByRole("button", { name: "Zoom out (-)" }).click();
+  await expect(host.page.locator(".zoom-chip")).toContainText("50%");
+  await expect.poll(() => ratio(guest.page)).toBeCloseTo(1, 1);
+
+  // Draw in the top-left margin, outside the old board (and below the zoom chip).
+  await host.page.keyboard.press("Escape");
+  const box = (await host.page.locator(".canvas-viewport").boundingBox())!;
+  await host.page.mouse.move(box.x + box.width * 0.08, box.y + box.height * 0.2);
+  await host.page.mouse.down();
+  await host.page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.22, { steps: 8 });
+  await host.page.mouse.up();
+  const inkInCorner = () =>
+    guest.page.evaluate(() => {
+      const c = document.querySelector("canvas")!;
+      // The old board starts a quarter of the way in; check only before it.
+      const d = c.getContext("2d")!.getImageData(0, 0, c.width / 4, c.height / 4).data;
+      let n = 0;
+      for (let i = 0; i < d.length; i += 4) if (d[i]! < 128) n++;
+      return n;
+    });
+  await expect.poll(inkInCorner).toBeGreaterThan(50);
+
+  // Zooming back in reaches the guesser too.
+  await host.page.locator(".zoom-chip").click();
+  await expect.poll(() => ratio(guest.page)).toBeCloseTo(2, 1);
+
+  await host.context.close();
+  await guest.context.close();
+});
+
 test("theme and sound toggles work from top bar", async ({ browser }, info) => {
   const { host, guest } = await hostAndGuest(browser, phone(info));
   await startTurn(host.page, guest.page);
@@ -492,7 +538,7 @@ test("drawer can undo and redo strokes", async ({ browser }, info) => {
   await expect(redoBtn).toBeDisabled();
 
   // Drawer draws a stroke
-  const board = host.page.locator("canvas");
+  const board = host.page.locator(".canvas-viewport");
   const box = (await board.boundingBox())!;
   await host.page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.3);
   await host.page.mouse.down();
@@ -517,7 +563,7 @@ test("drawer can undo and redo strokes", async ({ browser }, info) => {
 test("guessers see a long stroke come back after redo", async ({ browser }, info) => {
   const { host, guest } = await hostAndGuest(browser, phone(info));
   await startTurn(host.page, guest.page);
-  const box = (await host.page.locator("canvas").boundingBox())!;
+  const box = (await host.page.locator(".canvas-viewport").boundingBox())!;
   const painted = () =>
     guest.page.locator("canvas").evaluate((el) => {
       const c = el as HTMLCanvasElement;

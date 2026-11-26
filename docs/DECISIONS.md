@@ -316,6 +316,9 @@ on the board now. Redo of an undone clear sends the clear again.
 
 ## 2026-11-26: Zoom is local and pinch-driven
 
+Replaced the same day by "The drawer's zoom is shared, over a bigger
+canvas" below. Kept for the 90 ms touch hold, which still applies.
+
 Zoom changes only how big the board looks on one screen; it sends nothing.
 The board area takes `touch-action: none` and handles two fingers itself
 (pinch to zoom, drag to pan), because the browser's own page zoom would
@@ -349,3 +352,25 @@ the live URL, so a broken deploy shows as a red run.
 
 Rejected: Cloudflare's Git integration (Workers Builds). It would deploy on
 every push whether or not the tests pass.
+
+## 2026-11-26: The drawer's zoom is shared, over a bigger canvas
+
+Zooming out used to shrink the board on one screen, with grey around it.
+The owner wanted zooming out to give the drawer more room, and everyone to
+see it. Now the canvas is twice the board each way, with the board in the
+middle, and the drawer's zoom and scroll (a "camera") go to everyone.
+
+- The old board keeps its coordinates (0..800, 0..640), so 100% looks as
+  before and a room open during the deploy keeps its drawing in place.
+  The margin uses negative coordinates.
+- Guessers follow the drawer and cannot zoom on their own. Two views (the
+  drawer's and your own) would need a "follow the drawer" toggle; not
+  worth it until someone asks.
+- The camera is a zoom and a centre point, not pixels, so phones and
+  desktops of any size show the same area.
+- The drawer sends at most one camera message per 120 ms while it changes,
+  about the same cost as drawing for that time.
+
+**Assumed**: a bucket fill on the bigger canvas (2400 x 1920 pixels, four
+times the old one) stays fast enough on a phone. Check on a real phone;
+see PENDING.

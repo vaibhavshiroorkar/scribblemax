@@ -5,6 +5,12 @@ Open work is in [PENDING](PENDING.md); reasons are in [DECISIONS](DECISIONS.md).
 
 ## Unreleased
 
+- The canvas is bigger than the board. Zooming out to 50% shows four times
+  the area, and the drawer can draw anywhere on it. Everyone sees what the
+  drawer sees: their zoom and scroll go to every player.
+- Fixed: "Copy link" did nothing in in-app browsers (WhatsApp, Instagram)
+  that block the clipboard. It now copies another way, or selects the link
+  for a manual copy.
 - Every push to `main` now deploys to the live site once CI passes,
   then smoke-tests it. Pull requests never deploy.
 - Scoring: harder words pay more (Medium x1.25, Hard x1.5), the first three

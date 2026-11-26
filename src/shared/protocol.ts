@@ -17,6 +17,23 @@ export const CANVAS_WIDTH = 800;
  */
 export const CANVAS_HEIGHT = 640;
 
+/**
+ * The whole drawable area: twice the board each way, with the board in the
+ * middle. At 100% zoom the screen shows the board (0..800, 0..640), as
+ * before; zooming out to 50% shows all of this. Drawings from before the
+ * world grew keep their coordinates and land in the middle.
+ */
+export const WORLD = {
+  x0: -CANVAS_WIDTH / 2,
+  y0: -CANVAS_HEIGHT / 2,
+  w: CANVAS_WIDTH * 2,
+  h: CANVAS_HEIGHT * 2,
+} as const;
+
+/** 0.5 shows the whole world; 1 shows the board; higher looks closer. */
+export const MIN_ZOOM = 0.5;
+export const MAX_ZOOM = 3;
+
 export const NAME_MAX_LENGTH = 20;
 export const CHAT_MAX_LENGTH = 120;
 /** Bytes. Bigger frames are dropped before parsing. */
@@ -108,9 +125,17 @@ export const drawOpSchema = z.discriminatedUnion("k", [
     s: strokeId,
     c: color,
     w: size,
-    // Flat [x0, y0, x1, y1, ...] in canvas units.
+    // Flat [x0, y0, x1, y1, ...] in world units. One range for both axes
+    // keeps the check simple; a point just past the world's top or bottom
+    // only paints off the canvas.
     p: z
-      .array(z.number().int().min(0).max(CANVAS_WIDTH))
+      .array(
+        z
+          .number()
+          .int()
+          .min(WORLD.x0)
+          .max(WORLD.x0 + WORLD.w),
+      )
       .min(2)
       .max(MAX_POINTS_PER_OP * 2)
       .refine((p) => p.length % 2 === 0, "points must be x,y pairs"),
@@ -119,13 +144,31 @@ export const drawOpSchema = z.discriminatedUnion("k", [
     k: z.literal("fill"),
     s: strokeId,
     c: color,
-    x: intIn(0, CANVAS_WIDTH - 1),
-    y: intIn(0, CANVAS_HEIGHT - 1),
+    x: intIn(WORLD.x0, WORLD.x0 + WORLD.w - 1),
+    y: intIn(WORLD.y0, WORLD.y0 + WORLD.h - 1),
   }),
   z.object({ k: z.literal("undo") }),
   z.object({ k: z.literal("clear") }),
 ]);
 export type DrawOp = z.infer<typeof drawOpSchema>;
+
+/**
+ * What the drawer's screen shows: zoom `z` and the world point (x, y) at
+ * the middle. Everyone else follows it, so zooming out shows them the
+ * extra canvas too.
+ */
+export const cameraSchema = z.object({
+  z: z.number().min(MIN_ZOOM).max(MAX_ZOOM),
+  x: z
+    .number()
+    .min(WORLD.x0)
+    .max(WORLD.x0 + WORLD.w),
+  y: z
+    .number()
+    .min(WORLD.y0)
+    .max(WORLD.y0 + WORLD.h),
+});
+export type Camera = z.infer<typeof cameraSchema>;
 
 export const settingsPatchSchema = z
   .object({
@@ -158,6 +201,7 @@ export const clientMessageSchema = z.discriminatedUnion("t", [
   z.object({ t: z.literal("choose"), index: intIn(0, LIMITS.wordChoices.max - 1) }),
   z.object({ t: z.literal("chat"), text: z.string().trim().min(1).max(CHAT_MAX_LENGTH) }),
   z.object({ t: z.literal("draw"), ops: z.array(drawOpSchema).min(1).max(MAX_OPS_PER_MESSAGE) }),
+  z.object({ t: z.literal("camera"), camera: cameraSchema }),
   z.object({ t: z.literal("kick"), playerId: z.string().max(32) }),
   z.object({ t: z.literal("playAgain") }),
   /** Leave on purpose: the seat is freed at once. */
@@ -249,6 +293,8 @@ export type ServerMessage =
   | { t: "draw"; ops: DrawOp[] }
   /** Full canvas history, sent on join and when a new turn clears the board. */
   | { t: "canvas"; ops: DrawOp[] }
+  /** The drawer's view. A new turn's "canvas" reset means the default view. */
+  | { t: "camera"; camera: Camera }
   | { t: "error"; message: string }
   /** Voice set-up from another player, for this player only. */
   | { t: "rtc"; from: string; signal: RtcSignal }
