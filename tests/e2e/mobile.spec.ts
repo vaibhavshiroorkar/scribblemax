@@ -494,6 +494,45 @@ test("custom words shows live tag preview", async ({ browser }, info) => {
   await guest.context.close();
 });
 
+// Regression: on phones a two-word hint wrapped, putting the second word on
+// its own line, which read like two separate answers.
+test("a two-word hint stays on one line, with a gap between the words", async ({
+  browser,
+}, info) => {
+  const { host, guest } = await hostAndGuest(browser, phone(info));
+  await host.page
+    .locator(".custom-words textarea")
+    .fill(
+      "chocolate milkshake, garden hose, rubber duck, ice cream, fire truck, " +
+        "paper plane, hot dog, tree house, snow globe, magic carpet",
+    );
+  await host.page.getByLabel(/Use custom words only/).check();
+  await startTurn(host.page, guest.page);
+
+  for (const [page, words] of [
+    [guest.page, guest.page.locator(".word .hint-word")],
+    [host.page, host.page.locator(".word .spaced")],
+  ] as const) {
+    await expect(words.first()).toBeVisible();
+    const word = page.locator(".word");
+    const lineHeight = await word.evaluate((el) => parseFloat(getComputedStyle(el).fontSize) * 1.6);
+    expect((await word.boundingBox())!.height).toBeLessThan(lineHeight);
+    // Fully inside the top bar, not clipped at its edges.
+    const bar = (await page.locator(".topbar").boundingBox())!;
+    const box = (await word.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(bar.x);
+    expect(box.x + box.width).toBeLessThanOrEqual(bar.x + bar.width);
+  }
+  const [first, second] = await guest.page.locator(".word .hint-word").all();
+  const a = (await first!.boundingBox())!;
+  const b = (await second!.boundingBox())!;
+  expect(Math.abs(a.y - b.y)).toBeLessThan(2); // same line
+  expect(b.x - (a.x + a.width)).toBeGreaterThan(4); // a visible gap
+
+  await host.context.close();
+  await guest.context.close();
+});
+
 test("guessers can like/dislike drawing and send emoji reactions", async ({ browser }, info) => {
   const { host, guest } = await hostAndGuest(browser, phone(info));
   await startTurn(host.page, guest.page);

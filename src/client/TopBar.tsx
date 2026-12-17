@@ -64,6 +64,9 @@ export function TopBar({ view, clockOffset }: { view: RoomView; clockOffset: num
   }
   const isHint = view.phase === "drawing" && !view.word && view.hint !== null;
   const letters = [...center].filter((c) => c !== " ").length;
+  // About how many em the word takes on one line. The CSS shrinks the font
+  // so the whole thing fits the top bar instead of wrapping onto two lines.
+  const fitEm = isHint ? [...center].length * 0.7 + 1 : [...center].length * 0.7 + 0.5;
 
   return (
     <header class="topbar">
@@ -79,11 +82,12 @@ export function TopBar({ view, clockOffset }: { view: RoomView; clockOffset: num
         {center && (
           <span
             class={`word ${view.phase === "lobby" ? "word-small" : ""}`}
+            style={{ "--fit-em": fitEm }}
             aria-label={isHint ? `${letters} letters: ${center}` : center}
           >
             {isHint ? (
               // One box per character, so "____" reads as four blanks, not one
-              // line; grouped per word, so a long phrase wraps between words.
+              // line; grouped per word, with a gap between words.
               center.split(" ").map((word, w) => (
                 <span key={w} class="hint-word">
                   {[...word].map((ch, i) =>

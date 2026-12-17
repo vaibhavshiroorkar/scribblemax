@@ -5,6 +5,9 @@ Open work is in [PENDING](PENDING.md); reasons are in [DECISIONS](DECISIONS.md).
 
 ## Unreleased
 
+- A word or phrase in the top bar stays on one line, with a gap between
+  words. On phones, two-word answers used to wrap onto a second line. A
+  long phrase now shrinks to fit instead.
 - The canvas is bigger than the board. Zooming out to 50% shows four times
   the area, and the drawer can draw anywhere on it. Everyone sees what the
   drawer sees: their zoom and scroll go to every player.
