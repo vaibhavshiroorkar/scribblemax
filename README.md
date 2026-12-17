@@ -95,3 +95,7 @@ docs/         handbook, architecture, decisions, security, pending, changelog
 ```
 
 Start with [docs/HANDBOOK.md](docs/HANDBOOK.md).
+
+## License
+
+MIT, see [LICENSE](LICENSE).

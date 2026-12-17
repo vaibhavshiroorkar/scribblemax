@@ -5,13 +5,6 @@ Unreleased section of [CHANGELOG](CHANGELOG.md) in the same commit.
 
 ## Needs the owner
 
-- [ ] **GitHub Actions stopped running (2026-12-17).** GitHub refused to
-      start the CI job: "recent account payments have failed or your
-      spending limit needs to be increased". The repo is private, so its
-      runs use the account's monthly free minutes. Until this is fixed in
-      GitHub's Billing settings, nothing auto-deploys: run `npm run deploy`
-      after the pre-push checks pass. Making the repo public would also
-      make Actions free.
 - [ ] **Try voice chat on a real iPhone.** Playwright's WebKit has no fake
       microphone, so iOS voice is untested.
 - [ ] **Try pinch zoom and the keyboard layout on real phones** (one iPhone,
@@ -63,4 +56,3 @@ Unreleased section of [CHANGELOG](CHANGELOG.md) in the same commit.
 ## Suggestions (not planned yet)
 
 - Optional custom subdomain instead of workers.dev.
-- Choose a license if the repo goes public.

@@ -5,6 +5,8 @@ Open work is in [PENDING](PENDING.md); reasons are in [DECISIONS](DECISIONS.md).
 
 ## Unreleased
 
+- The repo is public, under the MIT license. Public repos run GitHub
+  Actions for free, so CI and auto-deploy run again.
 - A word or phrase in the top bar stays on one line, with a gap between
   words. On phones, two-word answers used to wrap onto a second line. A
   long phrase now shrinks to fit instead.
